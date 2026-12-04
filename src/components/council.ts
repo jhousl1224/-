@@ -47,6 +47,12 @@ export function mountCouncilOffer(content: HTMLElement, profile: BirthProfile) {
       }
     </button>
   `;
+  if (enabled) {
+    const consent = document.createElement("p");
+    consent.className = "council__note";
+    consent.innerHTML = `<span class="zh">點擊付款即表示同意<a href="#terms">購買須知</a>（數位內容付款後立即提供，不適用七天猶豫期）。</span><span class="en">By paying you agree to the <a href="#terms">purchase terms</a>.</span>`;
+    box.appendChild(consent);
+  }
   box.querySelector(".council__buy")!.addEventListener("click", () => {
     window.dispatchEvent(new CustomEvent("starself:council-request"));
   });

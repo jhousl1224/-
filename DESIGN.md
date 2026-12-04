@@ -59,3 +59,8 @@
   - Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`ANTHROPIC_API_KEY`；正式收款再加 `ECPAY_MERCHANT_ID`、`ECPAY_HASH_KEY`、`ECPAY_HASH_IV`
   - Variables：`ECPAY_MODE` = `production`（不設定就是綠界測試環境）
 - 綠界測試卡號：4311-9522-2222-2222，安全碼 222，有效期限填未來日期。
+
+## 聯絡資訊與購買須知（`src/components/footer.ts`）
+
+- 綠界審核要求銷售頁顯示「與綠界賣家資料相同」的 email：目前為 starself1224@gmail.com。綠界登記的 email 若改了，這裡要同步改。
+- 頁尾含商品價格、付款方式、退款說明、隱私、內容聲明；價格改動時要和 `worker/src/index.ts` 的 `PRODUCTS` 一起改。

@@ -11,6 +11,7 @@ import { mountHero } from "./components/hero";
 import { mountForm } from "./components/form";
 import { mountResult } from "./components/result";
 import { mountFloatingUnlock } from "./components/floatingUnlock";
+import { mountFooter } from "./components/footer";
 import { applyLang, getStoredLang, mountLangToggle } from "./components/langToggle";
 import { buildProfile } from "./lib/profile";
 import { generateAnalysis } from "./lib/analysis";
@@ -31,6 +32,7 @@ mountHero(app, () => {
 mountForm(app, handleSubmit);
 const result = mountResult(app);
 mountFloatingUnlock(app);
+mountFooter(app);
 
 async function handleSubmit(input: BirthInput) {
   const resultSection = document.getElementById("result");
