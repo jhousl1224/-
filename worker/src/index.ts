@@ -227,18 +227,28 @@ function validSynthesis(x: any) {
 
 const LABELS = ["甲", "乙", "丙"];
 
-async function stageReaders(env: Env, chart: string) {
-  return Promise.all(
-    READERS.map((r) =>
-      claude(
-        env,
-        MODEL_READER,
-        `你是付費命理平台「星語所」命理議會中的【${r.name}】。${r.focus}。${RULES}`,
-        `客戶命盤（已由排盤程式算好，以此為準，不要重算）：\n${chart}\n\n請寫一份 450 字內的解盤，標題用【】：\n【一句話總評】\n【性格核心】\n【事業與財運】\n【感情與人際】\n【今明兩年提醒】`,
-        1500,
-      ),
-    ),
+function readerCall(env: Env, chart: string, i: number) {
+  const r = READERS[i];
+  return claude(
+    env,
+    MODEL_READER,
+    `你是付費命理平台「星語所」命理議會中的【${r.name}】。${r.focus}。${RULES}`,
+    `客戶命盤（已由排盤程式算好，以此為準，不要重算）：\n${chart}\n\n請寫一份 450 字內的解盤，標題用【】：\n【一句話總評】\n【性格核心】\n【事業與財運】\n【感情與人際】\n【今明兩年提醒】`,
+    1500,
   );
+}
+
+/** One reading, retried once if the model returns (almost) nothing. */
+async function reading(env: Env, chart: string, i: number) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const text = (await readerCall(env, chart, i)).trim();
+    if (text.length >= 80) return text;
+  }
+  throw new Error(`empty reading from ${READERS[i].key}`);
+}
+
+async function stageReaders(env: Env, chart: string) {
+  return Promise.all(READERS.map((_, i) => reading(env, chart, i)));
 }
 
 async function stageReviews(env: Env, chart: string, readings: string[]) {
@@ -308,7 +318,19 @@ async function handleCouncil(env: Env, no: string) {
   const stored = (await env.ORDERS.get(key, "json")) as CouncilRecord | null;
   // records from the old single-request version have no stage: start them over
   const rec: CouncilRecord = stored?.stage ? stored : { stage: "readers" };
-  if (rec.stage === "done") return json(env, { status: "done", result: rec.result });
+  if (rec.stage === "done") {
+    const result = rec.result as { readings?: { key: string; text: string }[] } | undefined;
+    const missing = (result?.readings ?? []).findIndex((r) => !r.text || r.text.trim().length < 80);
+    if (result?.readings && missing >= 0) {
+      try {
+        result.readings[missing].text = await reading(env, chartText(order.profile), missing);
+        await env.ORDERS.put(key, JSON.stringify(rec), { expirationTtl: ORDER_TTL });
+      } catch {
+        /* keep the report as it is; it can be retried on the next visit */
+      }
+    }
+    return json(env, { status: "done", result: rec.result });
+  }
   if (rec.busySince && Date.now() - Date.parse(rec.busySince) < 150_000) {
     return json(env, { status: "running", stage: rec.stage });
   }
