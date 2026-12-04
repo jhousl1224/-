@@ -43,6 +43,15 @@ jobs:
             echo "url=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # Account ID: strip stray spaces/newlines; if it still isn't a valid ID, let wrangler detect the account from the token
+          ACCT=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')
+          if printf '%s' "$ACCT" | grep -Eq '^[0-9a-fA-F]{32}$'; then
+            export CLOUDFLARE_ACCOUNT_ID="$ACCT"
+          else
+            echo "CLOUDFLARE_ACCOUNT_ID missing or not a 32-character ID — detecting account from the token instead."
+            unset CLOUDFLARE_ACCOUNT_ID
+          fi
+
           npm install --no-audit --no-fund
 
           # Find or create the KV namespace that stores orders, then put its id into wrangler.toml
