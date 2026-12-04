@@ -48,6 +48,15 @@ function chartKey(input: BirthInput) {
   ].join("|");
 }
 
+async function chartHash(input: BirthInput) {
+  try {
+    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(chartKey(input)));
+    return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return "";
+  }
+}
+
 function readJson<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -107,7 +116,11 @@ async function startCheckout(product: Product) {
     const res = await fetch(`${API_BASE}/api/checkout`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ product, profile: product === "council" ? current.profile : undefined }),
+      body: JSON.stringify({
+        product,
+        profile: product === "council" ? current.profile : undefined,
+        chart: await chartHash(current.input),
+      }),
     });
     if (!res.ok) throw new Error(String(res.status));
     const data = (await res.json()) as { action: string; fields: Record<string, string>; orderNo: string };
@@ -138,9 +151,29 @@ function grant(product: Product) {
 }
 
 /** Re-applies everything this chart has already paid for (after each render). */
-export function applyPurchases() {
+export async function applyPurchases() {
   if (!current) return;
-  const entry = readJson<Purchases>(PURCHASES_KEY, {})[chartKey(current.input)];
+  const input = current.input;
+
+  // purchases remembered by the server (any device, private browsing, cleared storage)
+  if (API_BASE) {
+    try {
+      const hash = await chartHash(input);
+      if (hash) {
+        const res = await fetch(`${API_BASE}/api/purchases/${hash}`);
+        if (res.ok) {
+          const data = (await res.json()) as { products: Product[]; councilOrders: string[] };
+          data.products.forEach((p) => recordPurchase(input, p, ""));
+          data.councilOrders.forEach((no) => recordPurchase(input, "council", no));
+        }
+      }
+    } catch {
+      /* offline: fall back to what this browser remembers */
+    }
+  }
+  if (!current || current.input !== input) return; // the chart changed while we were waiting
+
+  const entry = readJson<Purchases>(PURCHASES_KEY, {})[chartKey(input)];
   if (!entry) return;
   entry.products.forEach((p) => grant(p));
   entry.councilOrders.forEach((orderNo) =>

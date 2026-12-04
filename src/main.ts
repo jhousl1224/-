@@ -40,7 +40,7 @@ async function handleSubmit(input: BirthInput) {
   const analysis = generateAnalysis(profile);
   await result.showResult(profile, analysis);
   setCurrentChart(input, profile);
-  applyPurchases();
+  await applyPurchases();
 }
 
 void initPayments(handleSubmit);

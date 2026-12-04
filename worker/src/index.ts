@@ -103,6 +103,7 @@ interface Order {
   paidAt?: string;
   ecpayTradeNo?: string;
   profile?: unknown; // chart data, only for the council product
+  chart?: string; // sha-256 of the birth-data key, to restore purchases on any device
 }
 
 const ORDER_TTL = 60 * 60 * 24 * 90; // keep orders 90 days
@@ -113,6 +114,28 @@ async function getOrder(env: Env, no: string): Promise<Order | null> {
 
 async function putOrder(env: Env, no: string, order: Order) {
   await env.ORDERS.put(`order:${no}`, JSON.stringify(order), { expirationTtl: ORDER_TTL });
+}
+
+async function sha256Hex(text: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Same key the website builds from the birth data (see src/components/payments.ts). */
+function chartKeyFromInput(i: any) {
+  if (!i) return "";
+  return [i.calendarType, i.year, i.month, i.day, i.hour, i.minute, i.isLeapMonth ? 1 : 0, i.gender, i.birthplace?.id].join("|");
+}
+
+interface PurchaseIndex {
+  orders: { no: string; product: string }[];
+}
+
+async function indexPurchase(env: Env, chart: string, no: string, product: string) {
+  const key = `chart:${chart}`;
+  const idx = ((await env.ORDERS.get(key, "json")) as PurchaseIndex | null) ?? { orders: [] };
+  if (!idx.orders.some((o) => o.no === no)) idx.orders.push({ no, product });
+  await env.ORDERS.put(key, JSON.stringify(idx), { expirationTtl: ORDER_TTL });
 }
 
 /** Verifies an ECPay callback and marks the order paid. Returns the trade number when valid. */
@@ -131,6 +154,7 @@ async function handleEcpayCallback(env: Env, request: Request) {
     order.paidAt = new Date().toISOString();
     order.ecpayTradeNo = params.TradeNo;
     await putOrder(env, no, order);
+    if (order.chart) await indexPurchase(env, order.chart, no, order.product);
   }
   return { ok: true, no };
 }
@@ -383,7 +407,7 @@ export default {
     }
 
     if (path === "/api/checkout" && request.method === "POST") {
-      const body = (await request.json().catch(() => ({}))) as { product?: string; profile?: unknown };
+      const body = (await request.json().catch(() => ({}))) as { product?: string; profile?: unknown; chart?: string };
       const product = PRODUCTS[body.product ?? ""];
       if (!product) return json(env, { error: "unknown_product" }, 400);
       if (body.product === "council" && !body.profile) return json(env, { error: "missing_profile" }, 400);
@@ -397,6 +421,7 @@ export default {
         status: "pending",
         createdAt: new Date().toISOString(),
         profile: body.product === "council" ? body.profile : undefined,
+        chart: typeof body.chart === "string" && /^[0-9a-f]{64}$/.test(body.chart) ? body.chart : undefined,
       });
 
       const api = url.origin;
@@ -438,6 +463,29 @@ export default {
       const order = await getOrder(env, orderMatch[1]);
       if (!order) return json(env, { error: "not_found" }, 404);
       return json(env, { status: order.status, product: order.product });
+    }
+
+    // purchases already paid for this chart (lets customers come back on any device)
+    const purchasesMatch = path.match(/^\/api\/purchases\/([0-9a-f]{64})$/);
+    if (purchasesMatch && request.method === "GET") {
+      const chart = purchasesMatch[1];
+      // one-time migration: index council orders paid before purchases were remembered per chart
+      if (!(await env.ORDERS.get("migrated:chart-index-v1"))) {
+        const list = await (env.ORDERS as any).list({ prefix: "order:" });
+        for (const k of list.keys) {
+          const o = (await env.ORDERS.get(k.name, "json")) as Order | null;
+          if (o?.status !== "paid" || o.product !== "council") continue;
+          const input = (o.profile as any)?.input;
+          if (input) await indexPurchase(env, await sha256Hex(chartKeyFromInput(input)), k.name.slice("order:".length), o.product);
+        }
+        await env.ORDERS.put("migrated:chart-index-v1", new Date().toISOString());
+      }
+      const idx = (await env.ORDERS.get(`chart:${chart}`, "json")) as PurchaseIndex | null;
+      const orders = idx?.orders ?? [];
+      return json(env, {
+        products: [...new Set(orders.filter((o) => o.product !== "council").map((o) => o.product))],
+        councilOrders: orders.filter((o) => o.product === "council").map((o) => o.no),
+      });
     }
 
     const councilMatch = path.match(/^\/api\/council\/([A-Z0-9]{6,20})$/);
