@@ -11,7 +11,7 @@
   height: var(--guide-size);
   cursor: pointer;
   animation: guide-breathe 4.5s ease-in-out infinite;
-  filter: drop-shadow(0 8px 22px rgba(212, 175, 122, 0.35));
+  filter: drop-shadow(0 8px 22px rgba(169, 130, 64, 0.35));
   touch-action: manipulation;
 }
 
@@ -52,12 +52,12 @@
 }
 
 .guide__tick {
-  stroke: rgba(212, 175, 122, 0.35);
+  stroke: rgba(169, 130, 64, 0.35);
   stroke-width: 0.75;
 }
 
 .guide__tick--long {
-  stroke: rgba(212, 175, 122, 0.6);
+  stroke: rgba(169, 130, 64, 0.6);
   stroke-width: 1;
 }
 
@@ -75,22 +75,22 @@
   font-family: "DejaVu Sans", "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols", var(--font-serif), sans-serif;
   font-weight: 700;
   opacity: 0.92;
-  filter: drop-shadow(0.5px 0.7px 0.5px rgba(5, 6, 20, 0.55)) drop-shadow(-0.5px -0.5px 0.3px rgba(255, 255, 255, 0.45));
+  filter: drop-shadow(0.5px 0.7px 0.5px rgba(110, 80, 40, 0.17)) drop-shadow(-0.5px -0.5px 0.3px rgba(255, 255, 255, 0.45));
 }
 
 .guide__seal {
   fill: none;
-  stroke: rgba(212, 175, 122, 0.4);
+  stroke: rgba(169, 130, 64, 0.4);
   stroke-width: 0.75;
 }
 
 .guide__constellation {
-  stroke: rgba(127, 172, 156, 0.5);
+  stroke: rgba(124, 118, 80, 0.5);
   stroke-width: 0.6;
 }
 
 .guide__star-dot {
-  fill: var(--jade-soft);
+  fill: var(--terracotta);
   opacity: 0.8;
 }
 
@@ -102,7 +102,7 @@
 .guide__moon {
   animation: guide-glow 4.5s ease-in-out infinite;
   transform-origin: 100px 100px;
-  filter: drop-shadow(0 0 6px rgba(212, 175, 122, 0.7));
+  filter: drop-shadow(0 0 6px rgba(169, 130, 64, 0.7));
 }
 
 .guide__orbit-dot {
@@ -110,7 +110,7 @@
 }
 
 .guide__spark {
-  fill: var(--cream);
+  fill: var(--gold);
   animation: guide-twinkle 2.4s ease-in-out infinite;
 }
 
@@ -121,11 +121,11 @@
 .guide__bubble {
   position: relative;
   max-width: 260px;
-  background: linear-gradient(160deg, rgba(35, 41, 98, 0.94), rgba(13, 16, 48, 0.94));
+  background: linear-gradient(160deg, rgba(255, 253, 249, 0.94), rgba(255, 253, 249, 0.94));
   box-shadow:
-    0 16px 32px -10px rgba(5, 6, 20, 0.55),
-    inset 0 0 0 1px rgba(212, 175, 122, 0.4),
-    inset 0 1px 0 rgba(243, 236, 221, 0.08);
+    0 16px 32px -10px rgba(110, 80, 40, 0.17),
+    inset 0 0 0 1px rgba(169, 130, 64, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   border-radius: 16px;
   padding: var(--space-2) var(--space-2);
   font-size: 0.92rem;
@@ -147,13 +147,13 @@
   transform: translateX(-50%) rotate(45deg);
   width: 12px;
   height: 12px;
-  background: var(--navy);
-  border-left: 1px solid rgba(212, 175, 122, 0.4);
-  border-top: 1px solid rgba(212, 175, 122, 0.4);
+  background: var(--surface);
+  border-left: 1px solid rgba(169, 130, 64, 0.4);
+  border-top: 1px solid rgba(169, 130, 64, 0.4);
 }
 
 .guide__bubble-zh {
-  color: var(--cream);
+  color: var(--ink);
   font-size: 0.98rem;
 }
 
@@ -163,7 +163,7 @@
 }
 
 :root[data-lang="en"] .guide__bubble-en {
-  color: var(--cream);
+  color: var(--ink);
   font-size: 0.98rem;
   margin-top: 0;
 }

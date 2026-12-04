@@ -1,13 +1,18 @@
 :root {
-  --navy-deep: #0d1030;
-  --navy: #1a2054;
-  --navy-light: #2a3170;
-  --gold: #d4af7a;
-  --gold-soft: #e8cda3;
-  --jade: #5b8c7b;
-  --jade-soft: #7fac9c;
-  --cream: #f3ecdd;
-  --cream-dim: #c9c2b2;
+  /* 暖金大地 palette — see DESIGN.md */
+  --bg: #fbf8f2;          /* 象牙白 page background */
+  --surface: #fffdf9;     /* 暖白 cards, inputs */
+  --sand: #f2e8d8;        /* 沙米 secondary blocks */
+  --line: #d9c7a7;        /* 駝沙 borders */
+  --gold: #c9a55c;        /* 香檳金 decoration only — never small text */
+  --gold-soft: #b8924a;   /* deeper champagne for gradients */
+  --gold-text: #8a6a2e;   /* 古銅金 readable gold text */
+  --terracotta: #a8653f;  /* 赭陶 primary actions, accents */
+  --olive: #7c7650;       /* 橄欖苔 tags, secondary accent */
+  --ink: #3b2a1e;         /* 深可可 main text */
+  --ink-soft: #6e5a47;    /* 胡桃 secondary text */
+  --on-accent: #fffdf9;   /* text on terracotta / olive */
+  --gold-metal: linear-gradient(180deg, #d8bb7c 0%, #b8924a 38%, #85652a 62%, #c4a15a 82%, #8a6a2e 100%);
 
   --font-serif: "Noto Serif TC", serif;
   --font-sans: "Noto Sans TC", sans-serif;
@@ -21,19 +26,19 @@
   --radius-card: 20px;
   --radius-pill: 999px;
 
-  --shadow-gold: 0 0 24px rgba(212, 175, 122, 0.35);
-  --shadow-deep: 0 12px 32px rgba(5, 6, 20, 0.45);
+  --shadow-gold: 0 0 24px rgba(169, 130, 64, 0.35);
+  --shadow-deep: 0 12px 32px rgba(110, 80, 40, 0.14);
 
   /* layered "premium panel" shadow: soft ambient glow + tight contact shadow + inner hairline + inner top sheen */
   --shadow-panel:
-    0 24px 48px -12px rgba(5, 6, 20, 0.6),
-    0 4px 12px rgba(5, 6, 20, 0.35),
-    inset 0 0 0 1px rgba(212, 175, 122, 0.32),
-    inset 0 1px 0 rgba(243, 236, 221, 0.08);
+    0 24px 48px -12px rgba(110, 80, 40, 0.18),
+    0 4px 12px rgba(110, 80, 40, 0.10),
+    inset 0 0 0 1px rgba(201, 165, 92, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
-  --panel-bg: linear-gradient(165deg, rgba(48, 55, 122, 0.6) 0%, rgba(26, 32, 84, 0.62) 45%, rgba(11, 13, 38, 0.82) 100%);
+  --panel-bg: linear-gradient(165deg, #fffdf9 0%, #fbf5ea 100%);
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 * {
@@ -47,8 +52,8 @@ body {
 }
 
 body {
-  background: var(--navy-deep);
-  color: var(--cream);
+  background: radial-gradient(90% 45% at 50% 0%, #f6ebd7 0%, var(--bg) 70%) fixed, var(--bg);
+  color: var(--ink);
   font-family: var(--font-sans);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -62,8 +67,8 @@ body::after {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
+  opacity: 0.035;
+  mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -78,7 +83,7 @@ h3 {
   font-family: var(--font-serif);
   font-weight: 700;
   margin: 0;
-  color: var(--cream);
+  color: var(--ink);
 }
 
 p {
@@ -99,12 +104,12 @@ a {
   font-family: var(--font-sans);
   font-weight: 300;
   letter-spacing: 0.02em;
-  color: var(--gold-soft);
+  color: var(--ink-soft);
   opacity: 0.85;
 }
 
 .en--body {
-  color: var(--cream-dim);
+  color: var(--ink-soft);
   font-weight: 300;
 }
 

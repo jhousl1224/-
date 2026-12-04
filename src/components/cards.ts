@@ -48,10 +48,10 @@ function buildSymbol(badge: BadgeSpec): string {
   return `
     <defs>
       <linearGradient id="${gradId}" x1="15%" y1="0%" x2="85%" y2="100%">
-        <stop offset="0%" stop-color="#fff8dc" />
-        <stop offset="35%" stop-color="#d4af37" />
-        <stop offset="65%" stop-color="#b8860b" />
-        <stop offset="100%" stop-color="#ffd700" />
+        <stop offset="0%" stop-color="#efdcaa" />
+        <stop offset="35%" stop-color="#c9a55c" />
+        <stop offset="65%" stop-color="#8a6a2e" />
+        <stop offset="100%" stop-color="#b8924a" />
       </linearGradient>
     </defs>
     <text x="50" y="50" dy="0.32em" text-anchor="middle" font-size="${fontSize}" class="${symbolClass}" fill="url(#${gradId})">${text}</text>
@@ -59,7 +59,7 @@ function buildSymbol(badge: BadgeSpec): string {
 }
 
 function buildBadge(badge: BadgeSpec): string {
-  const color = badge.color ?? "var(--gold)";
+  const color = badge.color ?? "var(--gold-text)";
   const motif = badge.motif
     ? `<path d="${badge.motif}" class="card-badge-motif" />`
     : "";

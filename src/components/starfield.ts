@@ -34,13 +34,13 @@ export function mountStarfield(root: HTMLElement) {
     canvas.style.height = `${height}px`;
     ctx!.scale(dpr, dpr);
 
-    const density = width < 640 ? 9000 : 6000;
+    const density = width < 640 ? 16000 : 11000; // sparse gold dust on the light theme
     const count = Math.floor((width * height) / density);
     stars = Array.from({ length: count }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      radius: Math.random() * 1.3 + 0.3,
-      baseAlpha: Math.random() * 0.5 + 0.35,
+      radius: Math.random() * 1.6 + 0.6,
+      baseAlpha: Math.random() * 0.12 + 0.06,
       twinkleSpeed: Math.random() * 0.015 + 0.005,
       phase: Math.random() * Math.PI * 2,
     }));
@@ -51,9 +51,9 @@ export function mountStarfield(root: HTMLElement) {
     for (const star of stars) {
       const twinkle = prefersReducedMotion
         ? star.baseAlpha
-        : star.baseAlpha + Math.sin(time * star.twinkleSpeed + star.phase) * 0.3;
-      ctx!.globalAlpha = Math.max(0, Math.min(1, twinkle));
-      ctx!.fillStyle = "#f3ecdd";
+        : star.baseAlpha + Math.sin(time * star.twinkleSpeed + star.phase) * 0.08;
+      ctx!.globalAlpha = Math.max(0, Math.min(0.25, twinkle));
+      ctx!.fillStyle = "#b8924a";
       ctx!.beginPath();
       ctx!.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
       ctx!.fill();

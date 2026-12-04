@@ -42,10 +42,10 @@ function buildGlyphs(): string {
   return `
     <defs>
       <linearGradient id="${gradId}" x1="15%" y1="0%" x2="85%" y2="100%">
-        <stop offset="0%" stop-color="#fff8dc" />
-        <stop offset="35%" stop-color="#d4af37" />
-        <stop offset="65%" stop-color="#b8860b" />
-        <stop offset="100%" stop-color="#ffd700" />
+        <stop offset="0%" stop-color="#efdcaa" />
+        <stop offset="35%" stop-color="#c9a55c" />
+        <stop offset="65%" stop-color="#8a6a2e" />
+        <stop offset="100%" stop-color="#b8924a" />
       </linearGradient>
     </defs>
     ${glyphs}
@@ -74,9 +74,9 @@ function buildConstellation(): string {
 
 function buildOrbits(): string {
   const orbits = [
-    { r: 62, size: 2.4, dur: "9s", color: "#D4AF7A", dir: "1" },
+    { r: 62, size: 2.4, dur: "9s", color: "#C9A55C", dir: "1" },
     { r: 48, size: 1.8, dur: "13s", color: "#F3ECDD", dir: "-1" },
-    { r: 90, size: 1.6, dur: "22s", color: "#7FAC9C", dir: "1" },
+    { r: 90, size: 1.6, dur: "22s", color: "#A8653F", dir: "1" },
   ];
   return orbits
     .map(
@@ -102,9 +102,9 @@ export function buildEmblemSvg(): string {
   <title id="guideEmblemTitle">占星魔法陣 Astrology Sigil</title>
   <defs>
     <radialGradient id="guideGlow" cx="50%" cy="50%" r="55%">
-      <stop offset="0%" stop-color="#D4AF7A" stop-opacity="0.45" />
-      <stop offset="55%" stop-color="#5B8C7B" stop-opacity="0.16" />
-      <stop offset="100%" stop-color="#5B8C7B" stop-opacity="0" />
+      <stop offset="0%" stop-color="#C9A55C" stop-opacity="0.45" />
+      <stop offset="55%" stop-color="#7C7650" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#7C7650" stop-opacity="0" />
     </radialGradient>
     <radialGradient id="guideCore" cx="50%" cy="50%" r="50%">
       <stop offset="0%" stop-color="#F3ECDD" stop-opacity="0.9" />
@@ -115,12 +115,12 @@ export function buildEmblemSvg(): string {
   <circle cx="100" cy="100" r="98" fill="url(#guideGlow)" class="guide__halo" />
 
   <g class="guide__ring-outer">
-    <circle cx="100" cy="100" r="94" fill="none" stroke="#D4AF7A" stroke-width="0.75" stroke-dasharray="1 5" opacity="0.5" />
+    <circle cx="100" cy="100" r="94" fill="none" stroke="#C9A55C" stroke-width="0.75" stroke-dasharray="1 5" opacity="0.5" />
     ${buildTicks(94, 24, 6, 3)}
   </g>
 
   <g class="guide__ring">
-    <circle cx="100" cy="100" r="88" fill="none" stroke="#5B8C7B" stroke-width="0.75" opacity="0.35" />
+    <circle cx="100" cy="100" r="88" fill="none" stroke="#7C7650" stroke-width="0.75" opacity="0.35" />
   </g>
 
   <g class="guide__glyph-orbit">
@@ -141,7 +141,7 @@ export function buildEmblemSvg(): string {
   <circle cx="100" cy="100" r="30" fill="url(#guideCore)" class="guide__core-glow" />
 
   <g class="guide__moon">
-    <path d="M100 74 A22 22 0 1 0 100 126 A16.5 16.5 0 1 1 100 74 Z" fill="#D4AF7A" />
+    <path d="M100 74 A22 22 0 1 0 100 126 A16.5 16.5 0 1 1 100 74 Z" fill="#C9A55C" />
     <circle cx="116" cy="82" r="2.4" fill="#F3ECDD" />
   </g>
 </svg>

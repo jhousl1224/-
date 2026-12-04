@@ -4,9 +4,9 @@
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 120% 60% at 50% -10%, rgba(91, 140, 123, 0.18), transparent 60%),
-    radial-gradient(ellipse 100% 50% at 80% 110%, rgba(212, 175, 122, 0.12), transparent 55%),
-    linear-gradient(180deg, var(--navy-deep) 0%, var(--navy) 55%, var(--navy-deep) 100%);
+    radial-gradient(ellipse 120% 60% at 50% -10%, rgba(124, 118, 80, 0.18), transparent 60%),
+    radial-gradient(ellipse 100% 50% at 80% 110%, rgba(169, 130, 64, 0.12), transparent 55%),
+    linear-gradient(180deg, var(--bg) 0%, var(--sand) 55%, var(--bg) 100%);
 }
 
 .starfield-canvas {
@@ -18,7 +18,7 @@
 
 .compass-ring {
   position: absolute;
-  border: 1px solid rgba(212, 175, 122, 0.25);
+  border: 1px solid rgba(169, 130, 64, 0.25);
   border-radius: 50%;
   pointer-events: none;
 }

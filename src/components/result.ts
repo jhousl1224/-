@@ -1,5 +1,6 @@
 import { buildEmblemSvg, createGuide } from "./guide";
 import { mountCardStack, type CardSpec } from "./cards";
+import { openShareCardModal } from "./shareCard";
 import type { AnalysisResult } from "../lib/analysis";
 import { ZIWEI_STAR_EN_NAME } from "../lib/analysisData";
 import { WESTERN_BADGE, WUXING_BADGE, ZIWEI_NO_STAR_BADGE, ZIWEI_STAR_BADGE, ZODIAC_BADGE } from "../lib/icons";
@@ -225,6 +226,13 @@ export function mountResult(root: HTMLElement) {
     ];
 
     mountCardStack(stackWrap, cards);
+
+    const shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.className = "share-card-btn";
+    shareBtn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M9 8h6M9 12h6M9 16h3"></path></svg><span class="zh">產生我的分享卡</span><span class="en">Create my share card</span>`;
+    shareBtn.addEventListener("click", () => openShareCardModal(profile));
+    content.appendChild(shareBtn);
 
     const cardStackDivider = document.createElement("div");
     cardStackDivider.className = "result-divider";

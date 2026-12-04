@@ -12,11 +12,11 @@ const MOTIF_METAL = "M50 28 L68 46 L50 72 L32 46 Z M32 46 L68 46 M50 28 L50 72";
 const MOTIF_WATER = "M28 42 Q38 34 48 42 Q58 50 68 42 M28 54 Q38 46 48 54 Q58 62 68 54 M28 66 Q38 58 48 66 Q58 74 68 66";
 
 export const WUXING_BADGE: Record<string, BadgeSpec> = {
-  木: { symbol: "木", color: "#7fac9c", motif: MOTIF_WOOD },
-  火: { symbol: "火", color: "#d98a5f", motif: MOTIF_FIRE },
-  土: { symbol: "土", color: "#c9a86a", motif: MOTIF_EARTH },
-  金: { symbol: "金", color: "#d9d4c5", motif: MOTIF_METAL },
-  水: { symbol: "水", color: "#7fa6c9", motif: MOTIF_WATER },
+  木: { symbol: "木", color: "#6f7a4a", motif: MOTIF_WOOD },
+  火: { symbol: "火", color: "#b0583a", motif: MOTIF_FIRE },
+  土: { symbol: "土", color: "#9c7a3a", motif: MOTIF_EARTH },
+  金: { symbol: "金", color: "#8a7d68", motif: MOTIF_METAL },
+  水: { symbol: "水", color: "#4f6f86", motif: MOTIF_WATER },
 };
 
 export const ZODIAC_BADGE: Record<string, BadgeSpec> = {

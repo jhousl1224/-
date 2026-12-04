@@ -1,0 +1,582 @@
+import type { BirthProfile } from "../lib/types";
+import {
+  DAY_MASTER_COPY,
+  NO_STAR_LINE,
+  NO_STAR_TAGLINE,
+  SIGN_LINES,
+  STAR_LINES,
+  STEM_WUXING,
+  ZODIAC_LINES,
+  seasonOf,
+} from "../lib/shareCardData";
+
+// 暖金大地 palette (keep in sync with base.css / DESIGN.md)
+const C = {
+  bg: "#fbf8f2",
+  surface: "#fffdf9",
+  sand: "#f2e8d8",
+  line: "#d9c7a7",
+  gold: "#c9a55c",
+  goldText: "#8a6a2e",
+  terracotta: "#a8653f",
+  olive: "#7c7650",
+  ink: "#3b2a1e",
+  inkSoft: "#6e5a47",
+};
+const SERIF = '"Noto Serif TC", serif';
+const SANS = '"Noto Sans TC", sans-serif';
+const W = 1080;
+const H = 1920;
+const BRANCHES = "子丑寅卯辰巳午未申酉戌亥";
+const SITE_NAME = "星語所 StarSelf";
+
+interface CardData {
+  title: string;
+  tagline: string;
+  ziweiMain: string;
+  ziweiLine: string;
+  ziweiShort: string;
+  baziMain: string;
+  baziLine: string;
+  zodiacMain: string;
+  zodiacLine: string;
+  sign: string;
+  signLine: string;
+  keywords: string[];
+  dayMaster: string;
+  dayMasterTitle: string;
+  seasonLine: string;
+  poem: string[];
+  animal: string;
+}
+
+function buildCardData(profile: BirthProfile): CardData {
+  const stars = profile.ziwei.soulPalaceMajorStars.filter((s) => s in STAR_LINES);
+  const soul = profile.ziwei.palaces.find((p) => p.isSoulPalace);
+  const oppositeBranch = soul ? BRANCHES[(BRANCHES.indexOf(soul.earthlyBranch) + 6) % 12] : "";
+  const borrowed =
+    profile.ziwei.palaces.find((p) => p.earthlyBranch === oppositeBranch)?.majorStars.filter((s) => s in STAR_LINES) ?? [];
+
+  const dm = profile.bazi.dayMaster;
+  const dmWuxing = STEM_WUXING[dm] ?? "";
+  const dmCopy = DAY_MASTER_COPY[dm] ?? DAY_MASTER_COPY["戊"];
+  const yearWuxing = STEM_WUXING[profile.bazi.year.gan] ?? "";
+  const animal = profile.zodiac.animal;
+
+  const hasStar = stars.length > 0;
+  return {
+    title: hasStar ? stars.join("") : "命無正曜",
+    tagline: hasStar ? STAR_LINES[stars[0]] : NO_STAR_TAGLINE,
+    ziweiMain: hasStar ? profile.ziwei.fiveElementsClass : borrowed.length ? `借${borrowed.join("・")}` : "命無正曜",
+    ziweiLine: hasStar ? STAR_LINES[stars[stars.length - 1]] : NO_STAR_LINE,
+    ziweiShort: hasStar ? `命宮 ${stars.join("")}` : "命無正曜",
+    baziMain: `${dm}${dmWuxing}日主`,
+    baziLine: dmCopy.tileLine,
+    zodiacMain: `${profile.bazi.year.ganZhi}・${yearWuxing}${animal}`,
+    zodiacLine: ZODIAC_LINES[animal] ?? "",
+    sign: profile.western.sign,
+    signLine: SIGN_LINES[profile.western.sign] ?? "",
+    keywords: dmCopy.keywords,
+    dayMaster: dm,
+    dayMasterTitle: `${dm}${dmWuxing}・${dmCopy.name}`,
+    seasonLine: `生於${seasonOf(profile.bazi.month.zhi)}的${dmCopy.image}`,
+    poem: dmCopy.poem,
+    animal: `${yearWuxing}${animal}`,
+  };
+}
+
+// ---------- drawing helpers ----------
+
+function font(weight: number, size: number, family: string) {
+  return `${weight} ${size}px ${family}`;
+}
+
+/** Draws text with manual letter spacing. align: left | center | right relative to x. */
+function spaced(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  spacing: number,
+  align: "left" | "center" | "right" = "left",
+) {
+  const chars = [...text];
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const total = widths.reduce((a, b) => a + b, 0) + spacing * Math.max(0, chars.length - 1);
+  let cx = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
+  const prevAlign = ctx.textAlign;
+  ctx.textAlign = "left";
+  chars.forEach((ch, i) => {
+    ctx.fillText(ch, cx, y);
+    cx += widths[i] + spacing;
+  });
+  ctx.textAlign = prevAlign;
+  return total;
+}
+
+function spacedWidth(ctx: CanvasRenderingContext2D, text: string, spacing: number) {
+  const chars = [...text];
+  return chars.reduce((a, ch) => a + ctx.measureText(ch).width, 0) + spacing * Math.max(0, chars.length - 1);
+}
+
+/** Shrinks the font until the text fits maxWidth. */
+function fitSize(ctx: CanvasRenderingContext2D, text: string, weight: number, size: number, family: string, maxWidth: number, spacing = 0) {
+  let s = size;
+  ctx.font = font(weight, s, family);
+  while (s > 12 && spacedWidth(ctx, text, spacing) > maxWidth) {
+    s -= 2;
+    ctx.font = font(weight, s, family);
+  }
+  return s;
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** Metallic gold fill spanning the glyph box from (top) to (top + size). */
+function goldFill(ctx: CanvasRenderingContext2D, top: number, size: number) {
+  const g = ctx.createLinearGradient(0, top, 0, top + size);
+  g.addColorStop(0, "#d8bb7c");
+  g.addColorStop(0.38, "#b8924a");
+  g.addColorStop(0.62, "#85652a");
+  g.addColorStop(0.82, "#c4a15a");
+  g.addColorStop(1, "#8a6a2e");
+  return g;
+}
+
+function goldText(ctx: CanvasRenderingContext2D, text: string, x: number, baseline: number, size: number, spacing: number) {
+  ctx.save();
+  ctx.fillStyle = goldFill(ctx, baseline - size * 0.88, size);
+  ctx.shadowColor = "rgba(156, 122, 58, 0.28)";
+  ctx.shadowBlur = size * 0.09;
+  ctx.shadowOffsetY = size * 0.035;
+  spaced(ctx, text, x, baseline, spacing, "center");
+  ctx.restore();
+}
+
+function softShadow(ctx: CanvasRenderingContext2D) {
+  ctx.shadowColor = "rgba(120, 90, 50, 0.10)";
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
+}
+
+function noShadow(ctx: CanvasRenderingContext2D) {
+  ctx.shadowColor = "transparent";
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+}
+
+let qrImage: Promise<HTMLImageElement | null> | null = null;
+function loadQr() {
+  if (!qrImage) {
+    qrImage = new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = `${import.meta.env.BASE_URL}share-qr.png`;
+    });
+  }
+  return qrImage;
+}
+
+async function ensureFonts() {
+  const specs = [
+    font(900, 100, SERIF),
+    font(700, 100, SERIF),
+    font(500, 100, SERIF),
+    font(700, 100, SANS),
+    font(500, 100, SANS),
+    font(400, 100, SANS),
+  ];
+  try {
+    await Promise.all(specs.map((s) => document.fonts.load(s, "星語所命盤")));
+  } catch {
+    /* fall back to system fonts */
+  }
+}
+
+// ---------- card A: 金框命盤 ----------
+
+function drawCardA(ctx: CanvasRenderingContext2D, d: CardData, qr: HTMLImageElement | null) {
+  const bg = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, H * 0.75);
+  bg.addColorStop(0, "#f4e6ce");
+  bg.addColorStop(0.55, C.bg);
+  bg.addColorStop(1, C.sand);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // double gold frame
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = C.gold;
+  roundRect(ctx, 72, 72, W - 144, H - 144, 28);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(201, 165, 92, 0.5)";
+  roundRect(ctx, 84, 84, W - 168, H - 168, 18);
+  ctx.stroke();
+
+  const L = 138;
+  const R = W - 138;
+  const CW = R - L;
+  ctx.textBaseline = "alphabetic";
+
+  // header
+  ctx.fillStyle = C.goldText;
+  ctx.font = font(700, 30, SERIF);
+  spaced(ctx, SITE_NAME, L, 182, 6, "left");
+  ctx.fillStyle = C.inkSoft;
+  ctx.font = font(400, 24, SANS);
+  spaced(ctx, "我的命理速寫", R, 180, 4, "right");
+
+  // title block
+  ctx.fillStyle = C.terracotta;
+  ctx.font = font(500, 30, SANS);
+  spaced(ctx, "紫微命宮", W / 2, 292, 12, "center");
+  const titleSize = fitSize(ctx, d.title, 900, 168, SERIF, CW, 12);
+  goldText(ctx, d.title, W / 2, 292 + 40 + titleSize * 0.92, titleSize, 12);
+  ctx.fillStyle = C.ink;
+  ctx.font = font(500, 44, SERIF);
+  spaced(ctx, d.tagline, W / 2, 292 + 40 + titleSize * 0.92 + 92, 6, "center");
+
+  // 2×2 tiles
+  const tiles = [
+    { label: "紫微斗數", main: d.ziweiMain, line: d.ziweiLine },
+    { label: "八字日主", main: d.baziMain, line: d.baziLine },
+    { label: "生肖", main: d.zodiacMain, line: d.zodiacLine },
+    { label: "太陽星座", main: d.sign, line: d.signLine },
+  ];
+  const gap = 24;
+  const tw = (CW - gap) / 2;
+  const th = 222;
+  const top = 724;
+  tiles.forEach((t, i) => {
+    const x = L + (i % 2) * (tw + gap);
+    const y = top + Math.floor(i / 2) * (th + gap);
+    ctx.save();
+    softShadow(ctx);
+    ctx.fillStyle = C.surface;
+    roundRect(ctx, x, y, tw, th, 20);
+    ctx.fill();
+    ctx.restore();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = C.line;
+    roundRect(ctx, x, y, tw, th, 20);
+    ctx.stroke();
+
+    const inner = tw - 64;
+    ctx.fillStyle = C.terracotta;
+    ctx.font = font(500, 24, SANS);
+    spaced(ctx, t.label, x + 32, y + 32 + 26, 6, "left");
+    ctx.fillStyle = C.goldText;
+    fitSize(ctx, t.main, 700, 44, SERIF, inner);
+    ctx.fillText(t.main, x + 32, y + 32 + 26 + 20 + 50);
+    ctx.fillStyle = C.inkSoft;
+    fitSize(ctx, t.line, 400, 26, SANS, inner);
+    ctx.fillText(t.line, x + 32, y + th - 40);
+  });
+
+  // keywords
+  const kwTop = top + th * 2 + gap + 96;
+  ctx.fillStyle = C.inkSoft;
+  ctx.font = font(400, 26, SANS);
+  spaced(ctx, "我的關鍵字", W / 2, kwTop, 8, "center");
+  const chipColors = [C.terracotta, C.olive, C.goldText];
+  ctx.font = font(700, 32, SANS);
+  const chipW = d.keywords.map((k) => ctx.measureText(k).width + 68);
+  const chipH = 80;
+  const totalW = chipW.reduce((a, b) => a + b, 0) + 20 * (d.keywords.length - 1);
+  let cx = W / 2 - totalW / 2;
+  const chipY = kwTop + 32;
+  d.keywords.forEach((k, i) => {
+    ctx.fillStyle = chipColors[i % chipColors.length];
+    roundRect(ctx, cx, chipY, chipW[i], chipH, chipH / 2);
+    ctx.fill();
+    ctx.fillStyle = C.surface;
+    ctx.textAlign = "center";
+    ctx.fillText(k, cx + chipW[i] / 2, chipY + 52);
+    ctx.textAlign = "left";
+    cx += chipW[i] + 20;
+  });
+
+  // footer
+  const qrSize = 150;
+  const qrY = H - 144 - 72 - qrSize + 40;
+  ctx.strokeStyle = C.line;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(L, qrY - 44);
+  ctx.lineTo(R, qrY - 44);
+  ctx.stroke();
+  drawQr(ctx, qr, L, qrY, qrSize);
+  ctx.fillStyle = C.ink;
+  ctx.font = font(700, 40, SERIF);
+  ctx.fillText("你是哪一種命格？", L + qrSize + 36, qrY + 66);
+  ctx.fillStyle = C.inkSoft;
+  ctx.font = font(400, 28, SANS);
+  ctx.fillText("掃碼免費排盤・星語所 StarSelf", L + qrSize + 36, qrY + 114);
+}
+
+function drawQr(ctx: CanvasRenderingContext2D, qr: HTMLImageElement | null, x: number, y: number, size: number) {
+  ctx.fillStyle = C.surface;
+  roundRect(ctx, x, y, size, size, 16);
+  ctx.fill();
+  ctx.strokeStyle = C.line;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  if (qr) {
+    ctx.save();
+    roundRect(ctx, x + 4, y + 4, size - 8, size - 8, 12);
+    ctx.clip();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(qr, x + 4, y + 4, size - 8, size - 8);
+    ctx.restore();
+  }
+}
+
+// ---------- card B: 極簡大字 ----------
+
+function drawCardB(ctx: CanvasRenderingContext2D, d: CardData) {
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, C.bg);
+  bg.addColorStop(0.55, "#f6eddd");
+  bg.addColorStop(1, "#e9d9be");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = "alphabetic";
+
+  ctx.fillStyle = C.goldText;
+  ctx.font = font(700, 30, SERIF);
+  spaced(ctx, SITE_NAME, W / 2, 162, 10, "center");
+
+  // medallion
+  const cy = 560;
+  const r = 320;
+  ctx.fillStyle = "rgba(168, 101, 63, 0.07)";
+  ctx.beginPath();
+  ctx.arc(W / 2, cy, r + 24, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(201, 165, 92, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(W / 2, cy, r + 25, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.save();
+  ctx.shadowColor = "rgba(120, 90, 50, 0.12)";
+  ctx.shadowBlur = 60;
+  ctx.shadowOffsetY = 30;
+  const disc = ctx.createRadialGradient(W / 2, cy - 30, 0, W / 2, cy, r);
+  disc.addColorStop(0, C.surface);
+  disc.addColorStop(0.7, "#f7eedf");
+  disc.addColorStop(1, "#f7eedf");
+  ctx.fillStyle = disc;
+  ctx.beginPath();
+  ctx.arc(W / 2, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = C.gold;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(W / 2, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.font = font(900, 420, SERIF);
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = goldFill(ctx, cy - 210, 420);
+  ctx.shadowColor = "rgba(156, 122, 58, 0.3)";
+  ctx.shadowBlur = 30;
+  ctx.shadowOffsetY = 12;
+  ctx.fillText(d.dayMaster, W / 2, cy + 10);
+  ctx.restore();
+  noShadow(ctx);
+
+  // titles
+  ctx.fillStyle = C.ink;
+  fitSize(ctx, d.dayMasterTitle, 700, 76, SERIF, W - 192, 10);
+  spaced(ctx, d.dayMasterTitle, W / 2, 1028, 10, "center");
+  ctx.fillStyle = C.terracotta;
+  ctx.font = font(400, 34, SANS);
+  spaced(ctx, d.seasonLine, W / 2, 1092, 4, "center");
+
+  ctx.fillStyle = C.gold;
+  ctx.fillRect(W / 2 - 60, 1150, 120, 2);
+
+  ctx.fillStyle = C.goldText;
+  ctx.font = font(500, 46, SERIF);
+  ctx.textAlign = "center";
+  d.poem.forEach((line, i) => ctx.fillText(line, W / 2, 1250 + i * 78));
+  ctx.textAlign = "left";
+
+  // footer
+  const info = `紫微 ${d.ziweiShort}　｜　${d.animal}　｜　${d.sign}`;
+  ctx.fillStyle = C.inkSoft;
+  fitSize(ctx, info, 400, 28, SANS, W - 192, 2);
+  spaced(ctx, info, W / 2, 1660, 2, "center");
+
+  const cta = "測你的日主 → 星語所";
+  ctx.font = font(700, 32, SANS);
+  const bw = spacedWidth(ctx, cta, 4) + 96;
+  const bh = 84;
+  const by = 1706;
+  ctx.fillStyle = C.terracotta;
+  roundRect(ctx, W / 2 - bw / 2, by, bw, bh, bh / 2);
+  ctx.fill();
+  ctx.fillStyle = C.surface;
+  spaced(ctx, cta, W / 2, by + 54, 4, "center");
+}
+
+// ---------- public API ----------
+
+export type ShareCardStyle = "A" | "B";
+
+export async function renderShareCard(profile: BirthProfile, style: ShareCardStyle): Promise<HTMLCanvasElement> {
+  await ensureFonts();
+  const qr = await loadQr();
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d")!;
+  const d = buildCardData(profile);
+  if (style === "A") drawCardA(ctx, d, qr);
+  else drawCardB(ctx, d);
+  return canvas;
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
+}
+
+/** Full-screen preview with style switcher, share and save. */
+export function openShareCardModal(profile: BirthProfile) {
+  const styles: { key: ShareCardStyle; zh: string; en: string }[] = [
+    { key: "A", zh: "金框命盤", en: "Gold Frame" },
+    { key: "B", zh: "極簡大字", en: "Minimal" },
+  ];
+  let index = 0;
+  const cache = new Map<ShareCardStyle, { canvas: HTMLCanvasElement; url: string }>();
+
+  const overlay = document.createElement("div");
+  overlay.className = "share-modal";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "分享卡");
+  overlay.innerHTML = `
+    <div class="share-modal__panel">
+      <div class="share-modal__head">
+        <p class="share-modal__title"><span class="zh">我的分享卡</span><span class="en">My Share Card</span></p>
+        <button type="button" class="share-modal__close" data-role="close" aria-label="關閉">✕</button>
+      </div>
+      <div class="share-modal__tabs" role="tablist">
+        ${styles
+          .map(
+            (s, i) =>
+              `<button type="button" role="tab" class="share-modal__tab${i === 0 ? " is-active" : ""}" data-index="${i}"><span class="zh">${s.zh}</span><span class="en">${s.en}</span></button>`,
+          )
+          .join("")}
+      </div>
+      <div class="share-modal__stage" data-role="stage">
+        <div class="share-modal__loading" data-role="loading"><span class="zh">製作中…</span><span class="en">Creating…</span></div>
+        <img class="share-modal__img" data-role="img" alt="分享卡預覽" />
+      </div>
+      <p class="share-modal__hint"><span class="zh">左右滑動切換風格</span><span class="en">Swipe to switch styles</span></p>
+      <div class="share-modal__actions">
+        <button type="button" class="btn-primary" data-role="share"><span class="zh">分享到 IG／LINE</span><span class="en">Share</span></button>
+        <button type="button" class="share-modal__secondary" data-role="save"><span class="zh">儲存圖片</span><span class="en">Save image</span></button>
+      </div>
+      <p class="share-modal__note" data-role="note"></p>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.style.overflow = "hidden";
+
+  const img = overlay.querySelector('[data-role="img"]') as HTMLImageElement;
+  const loading = overlay.querySelector('[data-role="loading"]') as HTMLElement;
+  const note = overlay.querySelector('[data-role="note"]') as HTMLElement;
+  const tabs = [...overlay.querySelectorAll<HTMLButtonElement>(".share-modal__tab")];
+
+  async function show(i: number) {
+    index = (i + styles.length) % styles.length;
+    tabs.forEach((t, ti) => t.classList.toggle("is-active", ti === index));
+    note.textContent = "";
+    const key = styles[index].key;
+    if (!cache.has(key)) {
+      loading.style.display = "flex";
+      img.style.opacity = "0";
+      const canvas = await renderShareCard(profile, key);
+      cache.set(key, { canvas, url: canvas.toDataURL("image/png") });
+    }
+    if (styles[index].key !== key) return;
+    img.src = cache.get(key)!.url;
+    img.style.opacity = "1";
+    loading.style.display = "none";
+  }
+
+  function close() {
+    overlay.remove();
+    document.body.style.overflow = "";
+    document.removeEventListener("keydown", onKey);
+  }
+  function onKey(e: KeyboardEvent) {
+    if (e.key === "Escape") close();
+  }
+  document.addEventListener("keydown", onKey);
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) close();
+  });
+  overlay.querySelector('[data-role="close"]')!.addEventListener("click", close);
+  tabs.forEach((t) => t.addEventListener("click", () => void show(Number(t.dataset.index))));
+
+  // swipe left / right on the preview
+  const stage = overlay.querySelector('[data-role="stage"]') as HTMLElement;
+  let startX = 0;
+  stage.addEventListener("touchstart", (e) => (startX = e.touches[0].clientX), { passive: true });
+  stage.addEventListener(
+    "touchend",
+    (e) => {
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 40) void show(index + (dx < 0 ? 1 : -1));
+    },
+    { passive: true },
+  );
+
+  const fileName = () => `starself-card-${styles[index].key}.png`;
+
+  overlay.querySelector('[data-role="share"]')!.addEventListener("click", async () => {
+    const entry = cache.get(styles[index].key);
+    if (!entry) return;
+    const blob = await canvasToBlob(entry.canvas);
+    if (!blob) return;
+    const file = new File([blob], fileName(), { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: "我的命理分享卡" });
+        return;
+      } catch (err) {
+        if ((err as DOMException).name === "AbortError") return;
+      }
+    }
+    note.textContent = "這個瀏覽器不支援直接分享，請長按圖片儲存後再分享。";
+  });
+
+  overlay.querySelector('[data-role="save"]')!.addEventListener("click", () => {
+    const entry = cache.get(styles[index].key);
+    if (!entry) return;
+    const a = document.createElement("a");
+    a.href = entry.url;
+    a.download = fileName();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    note.textContent = "如果沒有自動下載，請長按圖片選「儲存影像」。";
+  });
+
+  void show(0);
+}

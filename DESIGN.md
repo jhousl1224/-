@@ -1,0 +1,51 @@
+# 星語所 StarSelf — 設計規範（暖金大地）
+
+整個網站與分享卡都照這份規範。改樣式前先讀這份，不要自己發明新顏色。
+
+- 設計稿畫布（只有擁有者能開）：https://claude.ai/artifact/GuGv2vmANW8xUyLTHVwnFU （「暖金大地版」分頁）
+- 設計稿原始檔：`design-reference/`（Palette、Home、Result、CardA、CardB、CardC）。數值以這些檔案為準。
+
+## 風格
+
+金白為主、大地色點綴：溫暖、安心、有質感。淺色底，不再使用深藍夜空。
+
+## 色彩（`src/styles/base.css` 的 CSS 變數）
+
+| 變數 | 色碼 | 名稱 | 用途 |
+|---|---|---|---|
+| `--bg` | #FBF8F2 | 象牙白 | 頁面底色 |
+| `--surface` | #FFFDF9 | 暖白 | 卡片、輸入框 |
+| `--sand` | #F2E8D8 | 沙米 | 次要區塊、切換列 |
+| `--line` | #D9C7A7 | 駝沙 | 框線 |
+| `--gold` | #C9A55C | 香檳金 | 只用在裝飾線、大標題，**不可用於小字** |
+| `--gold-text` | #8A6A2E | 古銅金 | 一般金色文字、次要按鈕 |
+| `--terracotta` | #A8653F | 赭陶 | 主要按鈕、重點 |
+| `--olive` | #7C7650 | 橄欖苔 | 標籤、輔色 |
+| `--ink` | #3B2A1E | 深可可 | 主文字 |
+| `--ink-soft` | #6E5A47 | 胡桃 | 次要文字 |
+| `--on-accent` | #FFFDF9 | — | 赭陶／橄欖／古銅底上的字 |
+
+金屬金字（只用在大標題）：`var(--gold-metal)` 搭配 `background-clip: text`，加 `drop-shadow(0 1px 0 rgba(90,60,20,.3))`。
+
+## 字體
+
+- 標題：Noto Serif TC（700／900）
+- 內文：Noto Sans TC（400／500／700），行高 1.6～1.7
+
+## 元件
+
+- 主要按鈕 `.btn-primary`：赭陶底、暖白字、全圓角、高度 ≥ 48px
+- 次要按鈕：暖白底、1px 古銅金框、古銅金字
+- 卡片：暖白底、1px 駝沙框、圓角 16～20px、陰影 `0 8px 24px rgba(120,90,50,.08)`
+- 星空背景：淺色底上改為稀疏、極淡的金色光點（透明度 ≤ 0.25）
+
+## 分享卡（`src/components/shareCard.ts`）
+
+- 1080×1920，用 Canvas 2D 繪製；畫之前先 `document.fonts.load` 所有字重。
+- A 金框命盤、B 極簡大字；C 命理議會等付費議會功能上線後再做（設計稿見 `design-reference/CardC.html`）。
+- 文案在 `src/lib/shareCardData.ts`。卡片上不得出現出生日期、時間、地點。
+- QR Code 圖檔：`public/share-qr.png`，內容固定為 https://jhousl1224.github.io/-/ 。網址改了要重新產生。
+
+## 安全
+
+本專案是公開的。API 金鑰、綠界 HashKey／HashIV 等機密**絕對不能**寫進程式碼，要放在後端（例如 Cloudflare Workers）的環境變數。
