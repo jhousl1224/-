@@ -234,7 +234,7 @@ function readerCall(env: Env, chart: string, i: number) {
     MODEL_READER,
     `你是付費命理平台「星語所」命理議會中的【${r.name}】。${r.focus}。${RULES}`,
     `客戶命盤（已由排盤程式算好，以此為準，不要重算）：\n${chart}\n\n請寫一份 450 字內的解盤，標題用【】：\n【一句話總評】\n【性格核心】\n【事業與財運】\n【感情與人際】\n【今明兩年提醒】`,
-    1500,
+    8000, // room for the model's own reasoning plus the ~450-character reading; only used tokens are billed
   );
 }
 
@@ -247,10 +247,6 @@ async function reading(env: Env, chart: string, i: number) {
   throw new Error(`empty reading from ${READERS[i].key}`);
 }
 
-async function stageReaders(env: Env, chart: string) {
-  return Promise.all(READERS.map((_, i) => reading(env, chart, i)));
-}
-
 async function stageReviews(env: Env, chart: string, readings: string[]) {
   return Promise.all(
     READERS.map((_, i) => {
@@ -261,7 +257,7 @@ async function stageReviews(env: Env, chart: string, readings: string[]) {
         MODEL_REVIEWER,
         `你是命理議會的匿名評審，誠實嚴格，不客套。${RULES}`,
         `客戶命盤：\n${chart}\n\n以下是兩份匿名解盤：\n\n${body}\n\n請用 200 字內評分：每份給「依據具體度、內容獨特度、實用度」各 1-10 分，各一句最大優點與最大問題；最後列出兩份都指向的共同結論。`,
-        700,
+        4000,
       );
     }),
   );
@@ -287,7 +283,7 @@ async function stageChair(env: Env, chart: string, readings: string[], reviews: 
   "summaryLine": "主席總結一句話，20 字內，中間用一個「，」分成兩段"
 }
 consensus 剛好 3 條；advice 3 到 4 條。整份 JSON 控制在 700 字以內。評審指出的錯誤或空泛之處不要採用。`,
-    4000,
+    10000,
   );
   const synthesis = extractJson(chairText);
   if (!validSynthesis(synthesis)) throw new Error("chair JSON missing fields");
@@ -342,7 +338,12 @@ async function handleCouncil(env: Env, no: string) {
   try {
     let next: CouncilRecord;
     if (rec.stage === "readers") {
-      next = { ...rec, stage: "reviews", readings: await stageReaders(env, chart) };
+      // one reader per request, so a slow reading can't push the request past the time limit
+      const readings = [...(rec.readings ?? [])];
+      const idx = [0, 1, 2].find((i) => !readings[i] || readings[i].trim().length < 80) ?? 3;
+      if (idx < 3) readings[idx] = await reading(env, chart, idx);
+      const allDone = [0, 1, 2].every((i) => readings[i] && readings[i].trim().length >= 80);
+      next = { ...rec, stage: allDone ? "reviews" : "readers", readings };
     } else if (rec.stage === "reviews") {
       next = { ...rec, stage: "chair", reviews: await stageReviews(env, chart, rec.readings ?? []) };
     } else {
@@ -442,55 +443,6 @@ export default {
     const councilMatch = path.match(/^\/api\/council\/([A-Z0-9]{6,20})$/);
     if (councilMatch && request.method === "POST") return handleCouncil(env, councilMatch[1]);
 
-
-    // TEMPORARY debug: raw response of one 八字 reader call (remove after use)
-    if (path === "/api/debug-bazi" && request.method === "GET") {
-      const list = await (env.ORDERS as any).list({ prefix: "order:" });
-      let profile: unknown = null;
-      for (const k of list.keys) {
-        const o = (await env.ORDERS.get(k.name, "json")) as any;
-        if (o?.product === "council" && o?.profile) profile = o.profile;
-      }
-      const chart = chartText(profile);
-      const r = READERS[1];
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "x-api-key": env.ANTHROPIC_API_KEY ?? "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({
-          model: MODEL_READER,
-          max_tokens: 1500,
-          system: `你是付費命理平台「星語所」命理議會中的【${r.name}】。${r.focus}。${RULES}`,
-          messages: [{ role: "user", content: `客戶命盤（已由排盤程式算好，以此為準，不要重算）：\n${chart}\n\n請寫一份 450 字內的解盤，標題用【】：\n【一句話總評】\n【性格核心】\n【事業與財運】\n【感情與人際】\n【今明兩年提醒】` }],
-        }),
-      });
-      const data = (await res.json()) as any;
-      return json(env, {
-        http: res.status,
-        stop_reason: data.stop_reason,
-        error: data.error,
-        blocks: (data.content ?? []).map((c: any) => ({ type: c.type, len: (c.text ?? "").length, head: (c.text ?? "").slice(0, 60) })),
-        usage: data.usage,
-        chartBazi: chart.split("\n").filter((l: string) => l.includes("八字") || l.includes("五行")),
-      });
-    }
-
-    // TEMPORARY debug: reading lengths of finished councils (remove after use)
-    if (path === "/api/debug-readings" && request.method === "GET") {
-      const list = await (env.ORDERS as any).list({ prefix: "council:" });
-      const out: unknown[] = [];
-      for (const k of list.keys) {
-        const rec = (await env.ORDERS.get(k.name, "json")) as any;
-        out.push({
-          key: k.name.slice(-6),
-          stage: rec?.stage,
-          readings: (rec?.result?.readings ?? rec?.readings ?? []).map((r: any) => {
-            const t = typeof r === "string" ? r : r?.text ?? "";
-            return { len: t.length, head: t.slice(0, 120), codes: [...t.slice(0, 12)].map((c) => c.codePointAt(0)) };
-          }),
-        });
-      }
-      return json(env, out);
-    }
 
     return json(env, { error: "not_found" }, 404);
   },
