@@ -5,8 +5,8 @@ const ZONE_ORDER: ZoneKey[] = ["base", "thisyear", "nextyear"];
 const ZONE_CONFIG: Record<ZoneKey, { eventName: string; label: string; toast: string }> = {
   base: {
     eventName: "starself:unlock-request",
-    label: `<span class="zh">🔒 解鎖完整報告 NT$149</span><span class="en">🔒 Unlock Full Report NT$149</span>`,
-    toast: `<span class="zh">🎉 完整報告已解鎖！</span><span class="en">🎉 Unlocked! Enjoy your full report.</span>`,
+    label: `<span class="zh">🔒 解鎖深度報告解讀 NT$149</span><span class="en">🔒 Unlock In-depth Reading NT$149</span>`,
+    toast: `<span class="zh">🎉 深度報告解讀已解鎖！</span><span class="en">🎉 Unlocked! Enjoy your in-depth reading.</span>`,
   },
   thisyear: {
     eventName: "starself:unlock-request:thisyear",

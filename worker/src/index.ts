@@ -20,7 +20,7 @@ export interface Env {
 // ---------- products (prices are decided here, never by the browser) ----------
 
 const PRODUCTS: Record<string, { amount: number; name: string }> = {
-  base: { amount: 149, name: "星語所完整命盤報告" },
+  base: { amount: 149, name: "星語所深度報告解讀" },
   thisyear: { amount: 69, name: "星語所今年流年解析" },
   nextyear: { amount: 69, name: "星語所明年流年解析" },
   all: { amount: 249, name: "星語所全部解鎖組合" },

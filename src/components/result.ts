@@ -243,26 +243,25 @@ export function mountResult(root: HTMLElement) {
 
     content.appendChild(guide.el);
 
+    // compact offer for the 深度報告解讀 (the 尊榮全解鎖 bundle lives in the council box)
     const bundleOffer = document.createElement("div");
-    bundleOffer.className = "bundle-offer";
+    bundleOffer.className = "deep-offer";
     bundleOffer.innerHTML = `
-      <p class="bundle-offer-badge"><span class="zh">最划算・上市優惠</span><span class="en">Best Value · Launch offer</span></p>
-      <p class="bundle-offer-title"><span class="zh">⭐ 尊榮全解鎖</span><span class="en">⭐ Premium — everything</span></p>
-      <p class="bundle-offer-price">
-        <span class="bundle-offer-strike">NT$486</span>
-        <span class="bundle-offer-amount">NT$299</span>
-      </p>
-      <p class="bundle-offer-desc"><span class="zh">命理議會＋完整報告＋今年流年＋明年流年，比單買省 NT$187</span><span class="en">Council + full report + both forecasts — save NT$187</span></p>
-      <button type="button" class="btn-primary" data-role="unlock-all-btn">
-        <span class="zh">⭐ 解鎖全部，含命理議會</span><span class="en">⭐ Unlock everything incl. the council</span>
-      </button>
+      <div class="deep-offer__text">
+        <p class="deep-offer__title"><span class="zh">🔓 深度報告解讀</span><span class="en">🔓 In-depth reading</span></p>
+        <p class="deep-offer__desc"><span class="zh">感情・事業・財運・健康＋現況分析</span><span class="en">Love, career, money, health + where you are now</span></p>
+      </div>
+      <button type="button" class="deep-offer__btn" data-role="unlock-all-btn">NT$149</button>
     `;
     content.appendChild(bundleOffer);
 
     const bundleOfferBtn = bundleOffer.querySelector('[data-role="unlock-all-btn"]') as HTMLButtonElement;
     bundleOfferBtn.addEventListener("click", () => {
-      window.dispatchEvent(new CustomEvent("starself:premium-request"));
+      window.dispatchEvent(new CustomEvent("starself:unlock-request"));
     });
+    const hideDeepOffer = () => (bundleOffer.style.display = "none");
+    window.addEventListener("starself:unlock-grant", hideDeepOffer);
+    window.addEventListener("starself:unlock-grant:all", hideDeepOffer);
 
     const teaserHeading = document.createElement("div");
     teaserHeading.dataset.role = "teaser-heading";
@@ -342,11 +341,11 @@ export function mountResult(root: HTMLElement) {
         .join("");
 
       if (unlocked) {
-        cta.innerHTML = `<span class="zh">🎉 完整報告已解鎖！</span><span class="en">🎉 Unlocked — here's your full report.</span>`;
+        cta.innerHTML = `<span class="zh">🎉 深度報告解讀已解鎖！</span><span class="en">🎉 Unlocked — here's your in-depth reading.</span>`;
         statusCta.innerHTML = `<span class="zh">🎉 現階段狀況分析已解鎖！</span><span class="en">🎉 Unlocked — your current-stage advice is ready.</span>`;
         window.dispatchEvent(new CustomEvent("starself:unlocked"));
       } else {
-        cta.innerHTML = `<span class="zh">完整命盤細節報告，付費解鎖 NT$149 🔒</span><span class="en">🔒 Unlock the full deep-dive report for NT$149.</span>`;
+        cta.innerHTML = `<span class="zh">以下內容包含在「深度報告解讀」NT$149 🔒</span><span class="en">🔒 Included in the in-depth reading, NT$149.</span>`;
         statusCta.innerHTML = `<span class="zh">感情與職場現況分析，同一次解鎖即可看到 🔒</span><span class="en">🔒 Included in the same NT$149 unlock above.</span>`;
         [teaserStack, statusStack].forEach((stack) => {
           stack.querySelectorAll<HTMLButtonElement>('[data-role="teaser-unlock-btn"]').forEach((btn) => {

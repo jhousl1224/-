@@ -43,7 +43,7 @@ export function mountHero(root: HTMLElement, onStart: () => void) {
           <span>
             <span class="hero__pricing-badge"><span class="zh">最划算・上市優惠</span><span class="en">Best Value · Launch offer</span></span>
             <span><span class="zh">⭐ 尊榮全解鎖</span><span class="en">⭐ Premium — everything</span></span>
-            <span class="hero__pricing-note"><span class="zh">議會＋完整報告＋兩年流年</span><span class="en">Council + full report + both forecasts</span></span>
+            <span class="hero__pricing-note"><span class="zh">議會＋深度報告＋兩年流年</span><span class="en">Council + in-depth reading + both forecasts</span></span>
           </span>
           <span class="hero__pricing-amount">
             <span class="hero__pricing-strike">NT$486</span>
@@ -55,7 +55,7 @@ export function mountHero(root: HTMLElement, onStart: () => void) {
           <span class="hero__pricing-amount">NT$199</span>
         </div>
         <div class="hero__pricing-item">
-          <span><span class="zh">基礎完整報告</span><span class="en">Full Base Report</span></span>
+          <span><span class="zh">深度報告解讀</span><span class="en">In-depth Reading</span></span>
           <span class="hero__pricing-amount">NT$149</span>
         </div>
         <div class="hero__pricing-item">

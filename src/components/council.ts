@@ -39,7 +39,7 @@ export function mountCouncilOffer(content: HTMLElement, profile: BirthProfile) {
       <p class="council__title"><span class="zh">命理議會解盤</span><span class="en">The Reading Council</span></p>
       <span class="council__tag"><span class="zh">三師會審</span><span class="en">3 readers</span></span>
     </div>
-    <p class="council__desc"><span class="zh">紫微、八字、星座三位 AI 命理師各自解盤、匿名互評，再由主席整合成一份只屬於你的完整報告，附專屬議會分享卡。</span><span class="en">Three AI readers — Zi Wei, Bazi and astrology — each read your chart, review one another anonymously, and a chair combines it all into one report made for you, with a council share card.</span></p>
+    <p class="council__desc"><span class="zh">紫微、八字、星座三位 AI 命理師各自解盤、匿名互評，再由主席整合成一份只屬於你的議會報告，附專屬議會分享卡。</span><span class="en">Three AI readers — Zi Wei, Bazi and astrology — each read your chart, review one another anonymously, and a chair combines it all into one report made for you, with a council share card.</span></p>
     ${
       enabled
         ? `<div class="council__premium" data-role="premium">
@@ -47,7 +47,7 @@ export function mountCouncilOffer(content: HTMLElement, profile: BirthProfile) {
       <button type="button" class="btn-primary council__buy" data-role="buy-premium">
         <span class="zh">⭐ 尊榮全解鎖 NT$${PREMIUM_PRICE}</span><span class="en">⭐ Premium — everything · NT$${PREMIUM_PRICE}</span>
       </button>
-      <p class="council__premium-desc"><span class="zh">命理議會＋完整報告＋今明兩年流年（單買合計 NT$486）</span><span class="en">Council + full report + both forecasts (NT$486 separately)</span></p>
+      <p class="council__premium-desc"><span class="zh">命理議會＋深度報告解讀＋今明兩年流年（單買合計 NT$486）</span><span class="en">Council + in-depth reading + both forecasts (NT$486 separately)</span></p>
     </div>
     <button type="button" class="council__single" data-role="buy-council">
       <span class="zh">只要命理議會 NT$${COUNCIL_PRICE}</span><span class="en">Council only · NT$${COUNCIL_PRICE}</span>
