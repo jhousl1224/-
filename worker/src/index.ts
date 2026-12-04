@@ -443,6 +443,37 @@ export default {
     if (councilMatch && request.method === "POST") return handleCouncil(env, councilMatch[1]);
 
 
+    // TEMPORARY debug: raw response of one 八字 reader call (remove after use)
+    if (path === "/api/debug-bazi" && request.method === "GET") {
+      const list = await (env.ORDERS as any).list({ prefix: "order:" });
+      let profile: unknown = null;
+      for (const k of list.keys) {
+        const o = (await env.ORDERS.get(k.name, "json")) as any;
+        if (o?.product === "council" && o?.profile) profile = o.profile;
+      }
+      const chart = chartText(profile);
+      const r = READERS[1];
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": env.ANTHROPIC_API_KEY ?? "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({
+          model: MODEL_READER,
+          max_tokens: 1500,
+          system: `你是付費命理平台「星語所」命理議會中的【${r.name}】。${r.focus}。${RULES}`,
+          messages: [{ role: "user", content: `客戶命盤（已由排盤程式算好，以此為準，不要重算）：\n${chart}\n\n請寫一份 450 字內的解盤，標題用【】：\n【一句話總評】\n【性格核心】\n【事業與財運】\n【感情與人際】\n【今明兩年提醒】` }],
+        }),
+      });
+      const data = (await res.json()) as any;
+      return json(env, {
+        http: res.status,
+        stop_reason: data.stop_reason,
+        error: data.error,
+        blocks: (data.content ?? []).map((c: any) => ({ type: c.type, len: (c.text ?? "").length, head: (c.text ?? "").slice(0, 60) })),
+        usage: data.usage,
+        chartBazi: chart.split("\n").filter((l: string) => l.includes("八字") || l.includes("五行")),
+      });
+    }
+
     // TEMPORARY debug: reading lengths of finished councils (remove after use)
     if (path === "/api/debug-readings" && request.method === "GET") {
       const list = await (env.ORDERS as any).list({ prefix: "council:" });
