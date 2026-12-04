@@ -443,6 +443,24 @@ export default {
     if (councilMatch && request.method === "POST") return handleCouncil(env, councilMatch[1]);
 
 
+    // TEMPORARY debug: reading lengths of finished councils (remove after use)
+    if (path === "/api/debug-readings" && request.method === "GET") {
+      const list = await (env.ORDERS as any).list({ prefix: "council:" });
+      const out: unknown[] = [];
+      for (const k of list.keys) {
+        const rec = (await env.ORDERS.get(k.name, "json")) as any;
+        out.push({
+          key: k.name.slice(-6),
+          stage: rec?.stage,
+          readings: (rec?.result?.readings ?? rec?.readings ?? []).map((r: any) => {
+            const t = typeof r === "string" ? r : r?.text ?? "";
+            return { len: t.length, head: t.slice(0, 120), codes: [...t.slice(0, 12)].map((c) => c.codePointAt(0)) };
+          }),
+        });
+      }
+      return json(env, out);
+    }
+
     return json(env, { error: "not_found" }, 404);
   },
 };
