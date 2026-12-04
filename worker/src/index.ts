@@ -321,24 +321,6 @@ async function handleCouncil(env: Env, no: string) {
   }
 }
 
-/** Tiny self-test: is the AI key valid and are the models reachable? (no secrets returned) */
-async function diag(env: Env) {
-  const out: Record<string, string> = {};
-  for (const model of [MODEL_READER, MODEL_REVIEWER, MODEL_CHAIR]) {
-    try {
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "x-api-key": env.ANTHROPIC_API_KEY ?? "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model, max_tokens: 1, messages: [{ role: "user", content: "hi" }] }),
-      });
-      out[model] = res.ok ? "ok" : `${res.status} ${(await res.text()).slice(0, 160)}`;
-    } catch (e) {
-      out[model] = `error ${String(e).slice(0, 120)}`;
-    }
-  }
-  return out;
-}
-
 // ---------- router ----------
 
 export default {
@@ -414,7 +396,6 @@ export default {
     const councilMatch = path.match(/^\/api\/council\/([A-Z0-9]{6,20})$/);
     if (councilMatch && request.method === "POST") return handleCouncil(env, councilMatch[1]);
 
-    if (path === "/api/diag" && request.method === "GET") return json(env, await diag(env));
 
     return json(env, { error: "not_found" }, 404);
   },
