@@ -1,6 +1,7 @@
 import { buildEmblemSvg, createGuide } from "./guide";
 import { mountCardStack, type CardSpec } from "./cards";
 import { openShareCardModal } from "./shareCard";
+import { mountCouncilOffer } from "./council";
 import type { AnalysisResult } from "../lib/analysis";
 import { ZIWEI_STAR_EN_NAME } from "../lib/analysisData";
 import { WESTERN_BADGE, WUXING_BADGE, ZIWEI_NO_STAR_BADGE, ZIWEI_STAR_BADGE, ZODIAC_BADGE } from "../lib/icons";
@@ -234,6 +235,8 @@ export function mountResult(root: HTMLElement) {
     shareBtn.addEventListener("click", () => openShareCardModal(profile));
     content.appendChild(shareBtn);
 
+    mountCouncilOffer(content, profile);
+
     const cardStackDivider = document.createElement("div");
     cardStackDivider.className = "result-divider";
     content.appendChild(cardStackDivider);
@@ -347,7 +350,7 @@ export function mountResult(root: HTMLElement) {
         statusCta.innerHTML = `<span class="zh">感情與職場現況分析，同一次解鎖即可看到 🔒</span><span class="en">🔒 Included in the same NT$149 unlock above.</span>`;
         [teaserStack, statusStack].forEach((stack) => {
           stack.querySelectorAll<HTMLButtonElement>('[data-role="teaser-unlock-btn"]').forEach((btn) => {
-            btn.addEventListener("click", unlock);
+            btn.addEventListener("click", () => window.dispatchEvent(new CustomEvent("starself:unlock-request")));
           });
         });
       }
@@ -364,8 +367,8 @@ export function mountResult(root: HTMLElement) {
       );
     }
 
-    window.addEventListener("starself:unlock-request", unlock);
-    window.addEventListener("starself:unlock-request:all", unlock);
+    window.addEventListener("starself:unlock-grant", unlock);
+    window.addEventListener("starself:unlock-grant:all", unlock);
     renderTeasers();
 
     const currentYear = new Date().getFullYear();
@@ -418,7 +421,7 @@ export function mountResult(root: HTMLElement) {
       } else {
         thisYearCta.innerHTML = `<span class="zh">今年的完整流年解析，付費解鎖 NT$69 🔒</span><span class="en">🔒 Unlock this year's full forecast for NT$69.</span>`;
         thisYearCards.querySelectorAll<HTMLButtonElement>('[data-role="teaser-unlock-btn"]').forEach((btn) => {
-          btn.addEventListener("click", unlockThisYear);
+          btn.addEventListener("click", () => window.dispatchEvent(new CustomEvent("starself:unlock-request:thisyear")));
         });
       }
     }
@@ -434,8 +437,8 @@ export function mountResult(root: HTMLElement) {
       );
     }
 
-    window.addEventListener("starself:unlock-request:thisyear", unlockThisYear);
-    window.addEventListener("starself:unlock-request:all", unlockThisYear);
+    window.addEventListener("starself:unlock-grant:thisyear", unlockThisYear);
+    window.addEventListener("starself:unlock-grant:all", unlockThisYear);
     renderThisYearCards();
 
     // --- Tier 3: next year's liunian, as one whole-year reading ---
@@ -484,7 +487,7 @@ export function mountResult(root: HTMLElement) {
       } else {
         nextYearCta.innerHTML = `<span class="zh">明年的完整流年解析，付費解鎖 NT$69 🔒</span><span class="en">🔒 Unlock next year's full forecast for NT$69.</span>`;
         nextYearCards.querySelectorAll<HTMLButtonElement>('[data-role="teaser-unlock-btn"]').forEach((btn) => {
-          btn.addEventListener("click", unlockNextYear);
+          btn.addEventListener("click", () => window.dispatchEvent(new CustomEvent("starself:unlock-request:nextyear")));
         });
       }
     }
@@ -506,8 +509,8 @@ export function mountResult(root: HTMLElement) {
       }
     }
 
-    window.addEventListener("starself:unlock-request:nextyear", unlockNextYear);
-    window.addEventListener("starself:unlock-request:all", unlockNextYear);
+    window.addEventListener("starself:unlock-grant:nextyear", unlockNextYear);
+    window.addEventListener("starself:unlock-grant:all", unlockNextYear);
     renderNextYearCards();
 
     guide.say(

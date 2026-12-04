@@ -432,11 +432,135 @@ function drawCardB(ctx: CanvasRenderingContext2D, d: CardData) {
   spaced(ctx, cta, W / 2, by + 54, 4, "center");
 }
 
+// ---------- card C: 命理議會（付費限定） ----------
+
+export interface CouncilSynthesis {
+  headline: string;
+  consensus: { title: string; basis: string[]; detail: string }[];
+  divergence: string;
+  advice: string[];
+  summaryLine: string;
+}
+
+function drawCardC(ctx: CanvasRenderingContext2D, council: CouncilSynthesis, qr: HTMLImageElement | null) {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(W / 2, H, 0, W / 2, H, H * 0.6);
+  glow.addColorStop(0, "#ead9bc");
+  glow.addColorStop(0.5, "#f6eddd");
+  glow.addColorStop(1, "rgba(251, 248, 242, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = "alphabetic";
+
+  ctx.fillStyle = C.goldText;
+  ctx.font = font(700, 28, SERIF);
+  spaced(ctx, SITE_NAME, W / 2, 146, 10, "center");
+  ctx.font = font(900, 120, SERIF);
+  goldText(ctx, "命理議會", W / 2, 296, 120, 14);
+  ctx.fillStyle = C.inkSoft;
+  ctx.font = font(400, 32, SANS);
+  spaced(ctx, "紫微・八字・星座　三師會審", W / 2, 360, 4, "center");
+
+  const seals = [
+    { ch: "紫", color: C.terracotta },
+    { ch: "八", color: C.goldText },
+    { ch: "星", color: C.olive },
+  ];
+  seals.forEach((seal, i) => {
+    const cx = W / 2 + (i - 1) * 178;
+    const cy = 497;
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 82, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = seal.color;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 75, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = C.surface;
+    ctx.font = font(700, 56, SERIF);
+    ctx.textAlign = "center";
+    ctx.fillText(seal.ch, cx, cy + 20);
+    ctx.textAlign = "left";
+  });
+
+  ctx.fillStyle = C.ink;
+  ctx.font = font(700, 48, SERIF);
+  spaced(ctx, "三套命理，一致認為我：", W / 2, 680, 4, "center");
+
+  const L = 80;
+  const boxW = W - 160;
+  const items = council.consensus.slice(0, 3);
+  items.forEach((item, i) => {
+    const y = 745 + i * 207;
+    ctx.save();
+    softShadow(ctx);
+    ctx.fillStyle = C.surface;
+    roundRect(ctx, L, y, boxW, 183, 22);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = C.line;
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, L, y, boxW, 183, 22);
+    ctx.stroke();
+
+    ctx.font = font(900, 72, SERIF);
+    ctx.save();
+    ctx.fillStyle = goldFill(ctx, y + 36, 72);
+    ctx.fillText("一二三"[i], L + 36, y + 100);
+    ctx.restore();
+
+    const textX = L + 138;
+    const textW = boxW - 138 - 36;
+    ctx.fillStyle = C.ink;
+    fitSize(ctx, item.title, 700, 42, SANS, textW);
+    ctx.fillText(item.title, textX, y + 78);
+    ctx.fillStyle = C.terracotta;
+    const basis = item.basis.join(" ・ ");
+    fitSize(ctx, basis, 400, 27, SANS, textW);
+    ctx.fillText(basis, textX, y + 134);
+  });
+
+  // 主席總結
+  ctx.fillStyle = C.terracotta;
+  ctx.font = font(400, 26, SANS);
+  spaced(ctx, "主席總結", W / 2, 1425, 8, "center");
+  const summary = council.summaryLine.trim();
+  const cut = summary.indexOf("，");
+  const lines = cut > 0 && cut < summary.length - 1 ? [summary.slice(0, cut + 1), summary.slice(cut + 1)] : [summary];
+  ctx.fillStyle = C.goldText;
+  lines.forEach((line, i) => {
+    fitSize(ctx, line, 700, 44, SERIF, W - 200);
+    ctx.textAlign = "center";
+    ctx.fillText(line, W / 2, 1497 + i * 70);
+    ctx.textAlign = "left";
+  });
+
+  // footer
+  const fy = 1653;
+  ctx.fillStyle = C.ink;
+  roundRect(ctx, L, fy, boxW, 212, 22);
+  ctx.fill();
+  ctx.fillStyle = "#efdcaa";
+  ctx.font = font(700, 40, SERIF);
+  ctx.fillText("三位命理師怎麼看你？", L + 40, fy + 92);
+  ctx.fillStyle = C.sand;
+  ctx.font = font(400, 27, SANS);
+  ctx.fillText("掃碼召開你的命理議會", L + 40, fy + 140);
+  drawQr(ctx, qr, L + boxW - 40 - 140, fy + 36, 140);
+}
+
 // ---------- public API ----------
 
-export type ShareCardStyle = "A" | "B";
+export type ShareCardStyle = "A" | "B" | "C";
 
-export async function renderShareCard(profile: BirthProfile, style: ShareCardStyle): Promise<HTMLCanvasElement> {
+export async function renderShareCard(
+  profile: BirthProfile,
+  style: ShareCardStyle,
+  council?: CouncilSynthesis,
+): Promise<HTMLCanvasElement> {
   await ensureFonts();
   const qr = await loadQr();
   const canvas = document.createElement("canvas");
@@ -444,8 +568,9 @@ export async function renderShareCard(profile: BirthProfile, style: ShareCardSty
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
   const d = buildCardData(profile);
-  if (style === "A") drawCardA(ctx, d, qr);
-  else drawCardB(ctx, d);
+  if (style === "C" && council) drawCardC(ctx, council, qr);
+  else if (style === "B") drawCardB(ctx, d);
+  else drawCardA(ctx, d, qr);
   return canvas;
 }
 
@@ -454,11 +579,12 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
 }
 
 /** Full-screen preview with style switcher, share and save. */
-export function openShareCardModal(profile: BirthProfile) {
+export function openShareCardModal(profile: BirthProfile, council?: CouncilSynthesis) {
   const styles: { key: ShareCardStyle; zh: string; en: string }[] = [
     { key: "A", zh: "金框命盤", en: "Gold Frame" },
     { key: "B", zh: "極簡大字", en: "Minimal" },
   ];
+  if (council) styles.unshift({ key: "C", zh: "命理議會", en: "Council" });
   let index = 0;
   const cache = new Map<ShareCardStyle, { canvas: HTMLCanvasElement; url: string }>();
 
@@ -509,7 +635,7 @@ export function openShareCardModal(profile: BirthProfile) {
     if (!cache.has(key)) {
       loading.style.display = "flex";
       img.style.opacity = "0";
-      const canvas = await renderShareCard(profile, key);
+      const canvas = await renderShareCard(profile, key, council);
       cache.set(key, { canvas, url: canvas.toDataURL("image/png") });
     }
     if (styles[index].key !== key) return;

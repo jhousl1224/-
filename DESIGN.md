@@ -49,3 +49,13 @@
 ## 安全
 
 本專案是公開的。API 金鑰、綠界 HashKey／HashIV 等機密**絕對不能**寫進程式碼，要放在後端（例如 Cloudflare Workers）的環境變數。
+
+## 後端與收款（`worker/`）
+
+- Cloudflare Worker `starself-api`：綠界建立訂單與付款驗證、命理議會（三位 AI 命理師＋互評＋主席整合）。
+- 價格只在 `worker/src/index.ts` 的 `PRODUCTS` 決定（前端顯示的價格要同步改）。
+- 部署由 `.github/workflows/deploy-pages.yml` 自動完成；沒設定 `CLOUDFLARE_API_TOKEN` 時會跳過後端，網站維持免費預覽模式。
+- GitHub → Settings → Secrets and variables → Actions：
+  - Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`ANTHROPIC_API_KEY`；正式收款再加 `ECPAY_MERCHANT_ID`、`ECPAY_HASH_KEY`、`ECPAY_HASH_IV`
+  - Variables：`ECPAY_MODE` = `production`（不設定就是綠界測試環境）
+- 綠界測試卡號：4311-9522-2222-2222，安全碼 222，有效期限填未來日期。

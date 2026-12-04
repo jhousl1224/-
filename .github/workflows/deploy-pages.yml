@@ -16,7 +16,69 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Backend (Cloudflare Worker): payments + 命理議會. Skipped until CLOUDFLARE_API_TOKEN is set.
+  api:
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: deploy
+        working-directory: worker
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ECPAY_MERCHANT_ID: ${{ secrets.ECPAY_MERCHANT_ID }}
+          ECPAY_HASH_KEY: ${{ secrets.ECPAY_HASH_KEY }}
+          ECPAY_HASH_IV: ${{ secrets.ECPAY_HASH_IV }}
+          ECPAY_MODE: ${{ vars.ECPAY_MODE || 'stage' }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN not set — skipping backend deploy."
+            echo "url=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          npm install --no-audit --no-fund
+
+          # Find or create the KV namespace that stores orders, then put its id into wrangler.toml
+          NS_NAME=starself-api-orders
+          find_ns() {
+            npx wrangler kv namespace list 2>/dev/null | node -e '
+              let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
+                const name = process.argv[1];
+                const list = JSON.parse(s.slice(s.indexOf("[")));
+                const hit = list.find(n => n.title === name || n.title.endsWith(name));
+                process.stdout.write(hit ? hit.id : "");
+              });' "$NS_NAME"
+          }
+          KV_ID=$(find_ns || true)
+          if [ -z "$KV_ID" ]; then
+            npx wrangler kv namespace create "$NS_NAME"
+            KV_ID=$(find_ns)
+          fi
+          test -n "$KV_ID"
+          sed -i "s/__ORDERS_KV_ID__/$KV_ID/" wrangler.toml
+
+          npx wrangler deploy --var "ECPAY_MODE:$ECPAY_MODE" | tee deploy.log
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -n1)
+          echo "Backend URL: $URL"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+          # Secrets: only the ones you have set in GitHub are pushed to Cloudflare
+          for NAME in ANTHROPIC_API_KEY ECPAY_MERCHANT_ID ECPAY_HASH_KEY ECPAY_HASH_IV; do
+            VALUE="${!NAME}"
+            if [ -n "$VALUE" ]; then
+              printf '%s' "$VALUE" | npx wrangler secret put "$NAME"
+            fi
+          done
+
   build:
+    needs: api
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +87,8 @@ jobs:
           node-version: 20
       - run: npm ci
       - run: npm run build
+        env:
+          VITE_API_BASE: ${{ needs.api.outputs.url }}
       - uses: actions/configure-pages@v5
         with:
           enablement: true

@@ -14,6 +14,7 @@ import { mountFloatingUnlock } from "./components/floatingUnlock";
 import { applyLang, getStoredLang, mountLangToggle } from "./components/langToggle";
 import { buildProfile } from "./lib/profile";
 import { generateAnalysis } from "./lib/analysis";
+import { applyPurchases, initPayments, setCurrentChart } from "./components/payments";
 import type { BirthInput } from "./lib/types";
 
 applyLang(getStoredLang());
@@ -31,11 +32,15 @@ mountForm(app, handleSubmit);
 const result = mountResult(app);
 mountFloatingUnlock(app);
 
-function handleSubmit(input: BirthInput) {
+async function handleSubmit(input: BirthInput) {
   const resultSection = document.getElementById("result");
   resultSection?.classList.remove("section--locked");
   resultSection?.scrollIntoView({ behavior: "smooth" });
   const profile = buildProfile(input);
   const analysis = generateAnalysis(profile);
-  void result.showResult(profile, analysis);
+  await result.showResult(profile, analysis);
+  setCurrentChart(input, profile);
+  applyPurchases();
 }
+
+void initPayments(handleSubmit);

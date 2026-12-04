@@ -43,11 +43,18 @@ export function mountFloatingUnlock(root: HTMLElement) {
     if (!activeZone) return;
     const config = ZONE_CONFIG[activeZone];
     window.dispatchEvent(new CustomEvent(config.eventName));
-    toast.innerHTML = config.toast;
-    toast.classList.add("is-visible");
-    window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2600);
   });
+
+  // Celebrate only once the unlock is actually granted (after payment).
+  for (const key of ZONE_ORDER) {
+    const config = ZONE_CONFIG[key];
+    window.addEventListener(config.eventName.replace("unlock-request", "unlock-grant"), () => {
+      toast.innerHTML = config.toast;
+      toast.classList.add("is-visible");
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2600);
+    });
+  }
 
   // A fresh form submission means a brand-new report — drop any leftover
   // zone/visibility state from a previous chart until scroll re-evaluates it.

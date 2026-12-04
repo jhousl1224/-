@@ -1,0 +1,12 @@
+name = "starself-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+SITE_URL = "https://jhousl1224.github.io/-/"
+ECPAY_MODE = "stage"
+
+# The KV id is filled in by the GitHub Actions deploy job (see .github/workflows/deploy-pages.yml).
+[[kv_namespaces]]
+binding = "ORDERS"
+id = "__ORDERS_KV_ID__"

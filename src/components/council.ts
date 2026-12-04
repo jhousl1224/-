@@ -1,0 +1,149 @@
+import { API_BASE } from "../lib/api";
+import type { BirthProfile } from "../lib/types";
+import { paymentsEnabled } from "./payments";
+import { openShareCardModal, type CouncilSynthesis } from "./shareCard";
+
+export const COUNCIL_PRICE = 199;
+
+interface CouncilResult {
+  synthesis: CouncilSynthesis;
+  readings: { key: string; name: string; text: string }[];
+}
+
+function esc(s: unknown) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+/** Readings come back as plain text with 【】 headings — show them safely with light formatting. */
+function formatReading(text: string) {
+  return esc(text)
+    .replace(/【([^】]{1,20})】/g, '<strong class="council-reading__h">【$1】</strong>')
+    .replace(/\n+/g, "<br>");
+}
+
+const STEPS = [
+  { zh: "三位命理師正在各自解盤…", en: "Three readers are studying your chart…" },
+  { zh: "命理師正在匿名互評…", en: "The readers are reviewing each other…" },
+  { zh: "主席正在整合最終報告…", en: "The chair is writing your final report…" },
+];
+
+export function mountCouncilOffer(content: HTMLElement, profile: BirthProfile) {
+  const box = document.createElement("div");
+  box.className = "council";
+  content.appendChild(box);
+
+  const enabled = paymentsEnabled();
+  box.innerHTML = `
+    <div class="council__head">
+      <p class="council__title"><span class="zh">命理議會解盤</span><span class="en">The Reading Council</span></p>
+      <span class="council__tag"><span class="zh">三師會審</span><span class="en">3 readers</span></span>
+    </div>
+    <p class="council__desc"><span class="zh">紫微、八字、星座三位 AI 命理師各自解盤、匿名互評，再由主席整合成一份只屬於你的完整報告，附專屬議會分享卡。</span><span class="en">Three AI readers — Zi Wei, Bazi and astrology — each read your chart, review one another anonymously, and a chair combines it all into one report made for you, with a council share card.</span></p>
+    <button type="button" class="btn-primary council__buy" ${enabled ? "" : "disabled"}>
+      ${
+        enabled
+          ? `<span class="zh">召開我的命理議會 NT$${COUNCIL_PRICE}</span><span class="en">Convene my council · NT$${COUNCIL_PRICE}</span>`
+          : `<span class="zh">即將開放</span><span class="en">Coming soon</span>`
+      }
+    </button>
+  `;
+  box.querySelector(".council__buy")!.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("starself:council-request"));
+  });
+
+  let shownOrder = "";
+  const onGrant = (e: Event) => {
+    if (!box.isConnected) {
+      window.removeEventListener("starself:council-grant", onGrant);
+      return;
+    }
+    const orderNo = (e as CustomEvent<{ orderNo: string }>).detail?.orderNo;
+    if (!orderNo || orderNo === shownOrder) return;
+    shownOrder = orderNo;
+    void runCouncil(box, profile, orderNo);
+  };
+  window.addEventListener("starself:council-grant", onGrant);
+}
+
+async function runCouncil(box: HTMLElement, profile: BirthProfile, orderNo: string) {
+  box.innerHTML = `
+    <p class="council__title"><span class="zh">命理議會進行中</span><span class="en">Council in session</span></p>
+    <div class="progress-wrap"><div class="progress-track"><div class="progress-fill" data-role="fill"></div></div></div>
+    <p class="council__step" data-role="step"></p>
+    <p class="council__wait"><span class="zh">大約需要 1 分鐘，請不要關閉頁面。</span><span class="en">This takes about a minute — please keep this page open.</span></p>
+  `;
+  const fill = box.querySelector('[data-role="fill"]') as HTMLElement;
+  const stepEl = box.querySelector('[data-role="step"]') as HTMLElement;
+  const started = Date.now();
+  const timer = window.setInterval(() => {
+    const t = (Date.now() - started) / 1000;
+    const pct = Math.min(95, (t / 70) * 100);
+    fill.style.width = `${pct}%`;
+    const step = STEPS[t < 25 ? 0 : t < 40 ? 1 : 2];
+    stepEl.innerHTML = `<span class="zh">${step.zh}</span><span class="en">${step.en}</span>`;
+  }, 500);
+
+  try {
+    let result: CouncilResult | null = null;
+    for (let attempt = 0; attempt < 40 && !result; attempt++) {
+      const res = await fetch(`${API_BASE}/api/council/${orderNo}`, { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as { status?: string; result?: CouncilResult };
+      if (data.status === "done" && data.result) result = data.result;
+      else if (data.status === "running") await new Promise((r) => setTimeout(r, 5000));
+      else throw new Error(data.status ?? String(res.status));
+    }
+    if (!result) throw new Error("timeout");
+    window.clearInterval(timer);
+    renderReport(box, profile, result);
+  } catch {
+    window.clearInterval(timer);
+    box.innerHTML = `
+      <p class="council__title"><span class="zh">議會暫時中斷了</span><span class="en">The council was interrupted</span></p>
+      <p class="council__desc"><span class="zh">你的付款已經保留，不需要重新付款。請稍後按下方按鈕重試。</span><span class="en">Your payment is safe — no need to pay again. Please try again in a moment.</span></p>
+      <button type="button" class="share-card-btn" data-role="retry"><span class="zh">重新召開議會</span><span class="en">Try again</span></button>
+    `;
+    box.querySelector('[data-role="retry"]')!.addEventListener("click", () => void runCouncil(box, profile, orderNo));
+  }
+}
+
+function renderReport(box: HTMLElement, profile: BirthProfile, result: CouncilResult) {
+  const s = result.synthesis;
+  box.innerHTML = `
+    <p class="council__eyebrow"><span class="zh">命理議會・主席報告</span><span class="en">Council report</span></p>
+    <h3 class="council__headline">${esc(s.headline)}</h3>
+    <p class="council__section"><span class="zh">三套命理一致認為</span><span class="en">All three agree</span></p>
+    <div class="council__consensus">
+      ${s.consensus
+        .map(
+          (c, i) => `
+        <div class="council__point">
+          <span class="council__num">${"一二三四五"[i] ?? i + 1}</span>
+          <div>
+            <p class="council__point-title">${esc(c.title)}</p>
+            <p class="council__basis">${c.basis.map(esc).join(" ・ ")}</p>
+            <p class="council__detail">${esc(c.detail)}</p>
+          </div>
+        </div>`,
+        )
+        .join("")}
+    </div>
+    <p class="council__section"><span class="zh">說法分歧與主席整合</span><span class="en">Where they differ</span></p>
+    <p class="council__text">${esc(s.divergence)}</p>
+    <p class="council__section"><span class="zh">具體建議</span><span class="en">What to do</span></p>
+    <ul class="council__advice">${s.advice.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>
+    <div class="council__summary">
+      <span class="zh">主席總結</span><span class="en">The chair's word</span>
+      <p>${esc(s.summaryLine).replace("，", "，<br>")}</p>
+    </div>
+    <button type="button" class="share-card-btn" data-role="card"><span class="zh">產生我的議會分享卡</span><span class="en">Create my council card</span></button>
+    <div class="council__readings">
+      ${result.readings
+        .map(
+          (r) => `<details class="council-reading"><summary>${esc(r.name)}的完整解盤</summary><div class="council-reading__body">${formatReading(r.text)}</div></details>`,
+        )
+        .join("")}
+    </div>
+    <p class="council__note"><span class="zh">本報告由 AI 依傳統命理整理，僅供參考，人生仍由你的選擇決定。</span><span class="en">Generated by AI from traditional systems — for reflection, not prediction.</span></p>
+  `;
+  box.querySelector('[data-role="card"]')!.addEventListener("click", () => openShareCardModal(profile, s));
+}
