@@ -204,11 +204,10 @@ function extractJson(text: string): any {
   return JSON.parse(text.slice(start, end + 1));
 }
 
-async function runCouncil(env: Env, profile: unknown) {
-  const chart = chartText(profile);
+const LABELS = ["甲", "乙", "丙"];
 
-  // 1) three independent readings
-  const readings = await Promise.all(
+async function stageReaders(env: Env, chart: string) {
+  return Promise.all(
     READERS.map((r) =>
       claude(
         env,
@@ -219,13 +218,13 @@ async function runCouncil(env: Env, profile: unknown) {
       ),
     ),
   );
+}
 
-  // 2) anonymous peer review: each reviewer scores the other two
-  const labels = ["甲", "乙", "丙"];
-  const reviews = await Promise.all(
+async function stageReviews(env: Env, chart: string, readings: string[]) {
+  return Promise.all(
     READERS.map((_, i) => {
       const others = [0, 1, 2].filter((j) => j !== i);
-      const body = others.map((j) => `=== 解盤${labels[j]} ===\n${readings[j]}`).join("\n\n");
+      const body = others.map((j) => `=== 解盤${LABELS[j]} ===\n${readings[j]}`).join("\n\n");
       return claude(
         env,
         MODEL_REVIEWER,
@@ -235,10 +234,11 @@ async function runCouncil(env: Env, profile: unknown) {
       );
     }),
   );
+}
 
-  // 3) chairman synthesis (structured)
+async function stageChair(env: Env, chart: string, readings: string[], reviews: string[]) {
   const chairInput = [
-    ...READERS.map((r, i) => `=== ${r.name}（解盤${labels[i]}） ===\n${readings[i]}`),
+    ...READERS.map((r, i) => `=== ${r.name}（解盤${LABELS[i]}） ===\n${readings[i]}`),
     ...reviews.map((t, i) => `=== 評審 ${i + 1} 的互評 ===\n${t}`),
   ].join("\n\n");
   const chairText = await claude(
@@ -258,60 +258,91 @@ async function runCouncil(env: Env, profile: unknown) {
 consensus 剛好 3 條；advice 3 到 4 條。評審指出的錯誤或空泛之處不要採用。`,
     2000,
   );
-  const synthesis = extractJson(chairText);
-  return {
-    synthesis,
-    readings: READERS.map((r, i) => ({ key: r.key, name: r.name, text: readings[i] })),
-    createdAt: new Date().toISOString(),
-  };
+  return extractJson(chairText);
 }
 
 interface CouncilRecord {
-  status: "running" | "done" | "failed";
-  startedAt: string;
+  stage: "readers" | "reviews" | "chair" | "done";
+  busySince?: string; // set while a stage is being computed
+  failures?: number;
+  lastError?: string;
+  readings?: string[];
+  reviews?: string[];
   result?: unknown;
-  error?: string;
 }
 
-async function handleCouncil(env: Env, no: string, ctx: ExecutionContext) {
+/**
+ * Advances the council by ONE stage per request, so no single request runs long enough
+ * to hit Cloudflare's response timeout. The browser keeps calling until status is "done".
+ */
+async function handleCouncil(env: Env, no: string) {
   const order = await getOrder(env, no);
   if (!order || order.product !== "council") return json(env, { error: "not_found" }, 404);
   if (order.status !== "paid") return json(env, { status: "unpaid" }, 402);
 
   const key = `council:${no}`;
-  const existing = (await env.ORDERS.get(key, "json")) as CouncilRecord | null;
-  if (existing?.status === "done") return json(env, { status: "done", result: existing.result });
-  const stale = existing && Date.now() - Date.parse(existing.startedAt) > 4 * 60_000;
-  if (existing?.status === "running" && !stale) return json(env, { status: "running" });
-
-  const record: CouncilRecord = { status: "running", startedAt: new Date().toISOString() };
-  await env.ORDERS.put(key, JSON.stringify(record), { expirationTtl: ORDER_TTL });
-
-  const work = (async () => {
-    try {
-      const result = await runCouncil(env, order.profile);
-      await env.ORDERS.put(key, JSON.stringify({ ...record, status: "done", result }), { expirationTtl: ORDER_TTL });
-      return result;
-    } catch (err) {
-      await env.ORDERS.put(key, JSON.stringify({ ...record, status: "failed", error: String(err).slice(0, 300) }), {
-        expirationTtl: ORDER_TTL,
-      });
-      throw err;
-    }
-  })();
-  ctx.waitUntil(work.catch(() => undefined));
-  try {
-    const result = await work;
-    return json(env, { status: "done", result });
-  } catch {
-    return json(env, { status: "failed" }, 500);
+  const stored = (await env.ORDERS.get(key, "json")) as CouncilRecord | null;
+  // records from the old single-request version have no stage: start them over
+  const rec: CouncilRecord = stored?.stage ? stored : { stage: "readers" };
+  if (rec.stage === "done") return json(env, { status: "done", result: rec.result });
+  if (rec.busySince && Date.now() - Date.parse(rec.busySince) < 150_000) {
+    return json(env, { status: "running", stage: rec.stage });
   }
+
+  const save = (r: CouncilRecord) => env.ORDERS.put(key, JSON.stringify(r), { expirationTtl: ORDER_TTL });
+  await save({ ...rec, busySince: new Date().toISOString() });
+
+  const chart = chartText(order.profile);
+  try {
+    let next: CouncilRecord;
+    if (rec.stage === "readers") {
+      next = { ...rec, stage: "reviews", readings: await stageReaders(env, chart) };
+    } else if (rec.stage === "reviews") {
+      next = { ...rec, stage: "chair", reviews: await stageReviews(env, chart, rec.readings ?? []) };
+    } else {
+      const synthesis = await stageChair(env, chart, rec.readings ?? [], rec.reviews ?? []);
+      const result = {
+        synthesis,
+        readings: READERS.map((r, i) => ({ key: r.key, name: r.name, text: rec.readings?.[i] ?? "" })),
+        createdAt: new Date().toISOString(),
+      };
+      next = { stage: "done", result };
+    }
+    delete next.busySince;
+    next.failures = 0;
+    await save(next);
+    return next.stage === "done"
+      ? json(env, { status: "done", result: next.result })
+      : json(env, { status: "running", stage: next.stage });
+  } catch (err) {
+    const failures = (rec.failures ?? 0) + 1;
+    await save({ ...rec, busySince: undefined, failures, lastError: String(err).slice(0, 300) });
+    return json(env, { status: "failed", stage: rec.stage, error: String(err).slice(0, 200) }, 500);
+  }
+}
+
+/** Tiny self-test: is the AI key valid and are the models reachable? (no secrets returned) */
+async function diag(env: Env) {
+  const out: Record<string, string> = {};
+  for (const model of [MODEL_READER, MODEL_REVIEWER, MODEL_CHAIR]) {
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": env.ANTHROPIC_API_KEY ?? "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model, max_tokens: 1, messages: [{ role: "user", content: "hi" }] }),
+      });
+      out[model] = res.ok ? "ok" : `${res.status} ${(await res.text()).slice(0, 160)}`;
+    } catch (e) {
+      out[model] = `error ${String(e).slice(0, 120)}`;
+    }
+  }
+  return out;
 }
 
 // ---------- router ----------
 
 export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "");
 
@@ -381,7 +412,9 @@ export default {
     }
 
     const councilMatch = path.match(/^\/api\/council\/([A-Z0-9]{6,20})$/);
-    if (councilMatch && request.method === "POST") return handleCouncil(env, councilMatch[1], ctx);
+    if (councilMatch && request.method === "POST") return handleCouncil(env, councilMatch[1]);
+
+    if (path === "/api/diag" && request.method === "GET") return json(env, await diag(env));
 
     return json(env, { error: "not_found" }, 404);
   },

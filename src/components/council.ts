@@ -85,12 +85,15 @@ async function runCouncil(box: HTMLElement, profile: BirthProfile, orderNo: stri
 
   try {
     let result: CouncilResult | null = null;
-    for (let attempt = 0; attempt < 40 && !result; attempt++) {
-      const res = await fetch(`${API_BASE}/api/council/${orderNo}`, { method: "POST" });
-      const data = (await res.json().catch(() => ({}))) as { status?: string; result?: CouncilResult };
+    let failures = 0;
+    for (let attempt = 0; attempt < 30 && !result; attempt++) {
+      // each call advances the council by one stage (readers → reviews → chair)
+      const res = await fetch(`${API_BASE}/api/council/${orderNo}`, { method: "POST" }).catch(() => null);
+      const data = (res ? await res.json().catch(() => ({})) : {}) as { status?: string; result?: CouncilResult };
       if (data.status === "done" && data.result) result = data.result;
-      else if (data.status === "running") await new Promise((r) => setTimeout(r, 5000));
-      else throw new Error(data.status ?? String(res.status));
+      else if (data.status === "running") await new Promise((r) => setTimeout(r, 1500));
+      else if (++failures < 3) await new Promise((r) => setTimeout(r, 4000));
+      else throw new Error(data.status ?? "network");
     }
     if (!result) throw new Error("timeout");
     window.clearInterval(timer);
