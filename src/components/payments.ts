@@ -1,7 +1,7 @@
 import { API_BASE } from "../lib/api";
 import type { BirthInput, BirthProfile } from "../lib/types";
 
-export type Product = "base" | "thisyear" | "nextyear" | "all" | "council";
+export type Product = "base" | "thisyear" | "nextyear" | "all" | "council" | "premium";
 
 const REQUEST_EVENTS: Record<string, Product> = {
   "starself:unlock-request": "base",
@@ -9,9 +9,10 @@ const REQUEST_EVENTS: Record<string, Product> = {
   "starself:unlock-request:nextyear": "nextyear",
   "starself:unlock-request:all": "all",
   "starself:council-request": "council",
+  "starself:premium-request": "premium",
 };
 
-const GRANT_EVENTS: Record<Exclude<Product, "council">, string> = {
+const GRANT_EVENTS: Record<Exclude<Product, "council" | "premium">, string> = {
   base: "starself:unlock-grant",
   thisyear: "starself:unlock-grant:thisyear",
   nextyear: "starself:unlock-grant:nextyear",
@@ -77,11 +78,11 @@ function writeJson(key: string, value: unknown) {
 function recordPurchase(input: BirthInput, product: Product, orderNo: string) {
   const all = readJson<Purchases>(PURCHASES_KEY, {});
   const entry = (all[chartKey(input)] ??= { products: [], councilOrders: [] });
-  if (product === "council") {
-    if (!entry.councilOrders.includes(orderNo)) entry.councilOrders.push(orderNo);
-  } else if (!entry.products.includes(product)) {
-    entry.products.push(product);
+  if (product === "council" || product === "premium") {
+    if (orderNo && !entry.councilOrders.includes(orderNo)) entry.councilOrders.push(orderNo);
   }
+  const report = product === "premium" ? "all" : product === "council" ? null : product;
+  if (report && !entry.products.includes(report)) entry.products.push(report);
   writeJson(PURCHASES_KEY, all);
 }
 
@@ -118,7 +119,7 @@ async function startCheckout(product: Product) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         product,
-        profile: product === "council" ? current.profile : undefined,
+        profile: product === "council" || product === "premium" ? current.profile : undefined,
         chart: await chartHash(current.input),
       }),
     });
@@ -147,6 +148,7 @@ async function startCheckout(product: Product) {
 
 function grant(product: Product) {
   if (product === "council") return;
+  if (product === "premium") product = "all";
   window.dispatchEvent(new CustomEvent(GRANT_EVENTS[product]));
 }
 

@@ -246,22 +246,22 @@ export function mountResult(root: HTMLElement) {
     const bundleOffer = document.createElement("div");
     bundleOffer.className = "bundle-offer";
     bundleOffer.innerHTML = `
-      <p class="bundle-offer-badge"><span class="zh">最划算</span><span class="en">Best Value</span></p>
-      <p class="bundle-offer-title"><span class="zh">🎁 一次全部解鎖</span><span class="en">🎁 Unlock Everything</span></p>
+      <p class="bundle-offer-badge"><span class="zh">最划算・上市優惠</span><span class="en">Best Value · Launch offer</span></p>
+      <p class="bundle-offer-title"><span class="zh">⭐ 尊榮全解鎖</span><span class="en">⭐ Premium — everything</span></p>
       <p class="bundle-offer-price">
-        <span class="bundle-offer-strike">NT$287</span>
-        <span class="bundle-offer-amount">NT$249</span>
+        <span class="bundle-offer-strike">NT$486</span>
+        <span class="bundle-offer-amount">NT$299</span>
       </p>
-      <p class="bundle-offer-desc"><span class="zh">完整報告＋今年流年＋明年流年，一次解鎖省 NT$38</span><span class="en">Full report + this year + next year forecast — save NT$38</span></p>
+      <p class="bundle-offer-desc"><span class="zh">命理議會＋完整報告＋今年流年＋明年流年，比單買省 NT$187</span><span class="en">Council + full report + both forecasts — save NT$187</span></p>
       <button type="button" class="btn-primary" data-role="unlock-all-btn">
-        <span class="zh">🔓 立即解鎖全部</span><span class="en">🔓 Unlock Everything Now</span>
+        <span class="zh">⭐ 解鎖全部，含命理議會</span><span class="en">⭐ Unlock everything incl. the council</span>
       </button>
     `;
     content.appendChild(bundleOffer);
 
     const bundleOfferBtn = bundleOffer.querySelector('[data-role="unlock-all-btn"]') as HTMLButtonElement;
     bundleOfferBtn.addEventListener("click", () => {
-      window.dispatchEvent(new CustomEvent("starself:unlock-request:all"));
+      window.dispatchEvent(new CustomEvent("starself:premium-request"));
     });
 
     const teaserHeading = document.createElement("div");

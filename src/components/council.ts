@@ -4,6 +4,7 @@ import { paymentsEnabled } from "./payments";
 import { openShareCardModal, type CouncilSynthesis } from "./shareCard";
 
 export const COUNCIL_PRICE = 199;
+export const PREMIUM_PRICE = 299;
 
 interface CouncilResult {
   synthesis: CouncilSynthesis;
@@ -39,13 +40,20 @@ export function mountCouncilOffer(content: HTMLElement, profile: BirthProfile) {
       <span class="council__tag"><span class="zh">三師會審</span><span class="en">3 readers</span></span>
     </div>
     <p class="council__desc"><span class="zh">紫微、八字、星座三位 AI 命理師各自解盤、匿名互評，再由主席整合成一份只屬於你的完整報告，附專屬議會分享卡。</span><span class="en">Three AI readers — Zi Wei, Bazi and astrology — each read your chart, review one another anonymously, and a chair combines it all into one report made for you, with a council share card.</span></p>
-    <button type="button" class="btn-primary council__buy" ${enabled ? "" : "disabled"}>
-      ${
-        enabled
-          ? `<span class="zh">召開我的命理議會 NT$${COUNCIL_PRICE}</span><span class="en">Convene my council · NT$${COUNCIL_PRICE}</span>`
-          : `<span class="zh">即將開放</span><span class="en">Coming soon</span>`
-      }
-    </button>
+    ${
+      enabled
+        ? `<div class="council__premium" data-role="premium">
+      <p class="council__premium-badge"><span class="zh">最划算・上市優惠</span><span class="en">Best value · Launch offer</span></p>
+      <button type="button" class="btn-primary council__buy" data-role="buy-premium">
+        <span class="zh">⭐ 尊榮全解鎖 NT$${PREMIUM_PRICE}</span><span class="en">⭐ Premium — everything · NT$${PREMIUM_PRICE}</span>
+      </button>
+      <p class="council__premium-desc"><span class="zh">命理議會＋完整報告＋今明兩年流年（單買合計 NT$486）</span><span class="en">Council + full report + both forecasts (NT$486 separately)</span></p>
+    </div>
+    <button type="button" class="council__single" data-role="buy-council">
+      <span class="zh">只要命理議會 NT$${COUNCIL_PRICE}</span><span class="en">Council only · NT$${COUNCIL_PRICE}</span>
+    </button>`
+        : `<button type="button" class="btn-primary council__buy" disabled><span class="zh">即將開放</span><span class="en">Coming soon</span></button>`
+    }
   `;
   if (enabled) {
     const consent = document.createElement("p");
@@ -53,9 +61,15 @@ export function mountCouncilOffer(content: HTMLElement, profile: BirthProfile) {
     consent.innerHTML = `<span class="zh">點擊付款即表示同意<a href="#terms">購買須知</a>（數位內容付款後立即提供，不適用七天猶豫期）。</span><span class="en">By paying you agree to the <a href="#terms">purchase terms</a>.</span>`;
     box.appendChild(consent);
   }
-  box.querySelector(".council__buy")!.addEventListener("click", () => {
+  box.querySelector('[data-role="buy-premium"]')?.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("starself:premium-request"));
+  });
+  box.querySelector('[data-role="buy-council"]')?.addEventListener("click", () => {
     window.dispatchEvent(new CustomEvent("starself:council-request"));
   });
+  // reports already fully unlocked: the premium bundle no longer makes sense, offer the council alone
+  const hidePremium = () => box.querySelector<HTMLElement>('[data-role="premium"]')?.remove();
+  window.addEventListener("starself:unlock-grant:all", hidePremium);
 
   let shownOrder = "";
   const onGrant = (e: Event) => {

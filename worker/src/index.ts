@@ -25,7 +25,12 @@ const PRODUCTS: Record<string, { amount: number; name: string }> = {
   nextyear: { amount: 69, name: "星語所明年流年解析" },
   all: { amount: 249, name: "星語所全部解鎖組合" },
   council: { amount: 199, name: "星語所命理議會解盤" },
+  // 上市優惠 NT$299 (planned to return to NT$399 after 2027-01-31 — see DESIGN.md)
+  premium: { amount: 299, name: "星語所尊榮全解鎖" },
 };
+
+/** Products that include a 命理議會 run. */
+const HAS_COUNCIL = new Set(["council", "premium"]);
 
 // 綠界公開的測試特店（stage 環境專用，不是機密）
 const STAGE = { merchantId: "3002607", hashKey: "pwFHCqoQZGmho4w6", hashIv: "EkRm7iFT261dpevs" };
@@ -331,7 +336,7 @@ interface CouncilRecord {
  */
 async function handleCouncil(env: Env, no: string) {
   const order = await getOrder(env, no);
-  if (!order || order.product !== "council") return json(env, { error: "not_found" }, 404);
+  if (!order || !HAS_COUNCIL.has(order.product)) return json(env, { error: "not_found" }, 404);
   if (order.status !== "paid") return json(env, { status: "unpaid" }, 402);
 
   const key = `council:${no}`;
@@ -410,7 +415,7 @@ export default {
       const body = (await request.json().catch(() => ({}))) as { product?: string; profile?: unknown; chart?: string };
       const product = PRODUCTS[body.product ?? ""];
       if (!product) return json(env, { error: "unknown_product" }, 400);
-      if (body.product === "council" && !body.profile) return json(env, { error: "missing_profile" }, 400);
+      if (HAS_COUNCIL.has(body.product ?? "") && !body.profile) return json(env, { error: "missing_profile" }, 400);
       const cfg = ecpayConfig(env);
       if (!cfg.merchantId || !cfg.hashKey || !cfg.hashIv) return json(env, { error: "payment_not_configured" }, 503);
 
@@ -420,7 +425,7 @@ export default {
         amount: product.amount,
         status: "pending",
         createdAt: new Date().toISOString(),
-        profile: body.product === "council" ? body.profile : undefined,
+        profile: HAS_COUNCIL.has(body.product!) ? body.profile : undefined,
         chart: typeof body.chart === "string" && /^[0-9a-f]{64}$/.test(body.chart) ? body.chart : undefined,
       });
 
@@ -474,7 +479,7 @@ export default {
         const list = await (env.ORDERS as any).list({ prefix: "order:" });
         for (const k of list.keys) {
           const o = (await env.ORDERS.get(k.name, "json")) as Order | null;
-          if (o?.status !== "paid" || o.product !== "council") continue;
+          if (o?.status !== "paid" || !HAS_COUNCIL.has(o.product)) continue;
           const input = (o.profile as any)?.input;
           if (input) await indexPurchase(env, await sha256Hex(chartKeyFromInput(input)), k.name.slice("order:".length), o.product);
         }
@@ -482,9 +487,11 @@ export default {
       }
       const idx = (await env.ORDERS.get(`chart:${chart}`, "json")) as PurchaseIndex | null;
       const orders = idx?.orders ?? [];
+      // 尊榮全解鎖 = every report ("all") + a council run
+      const products = orders.flatMap((o) => (o.product === "premium" ? ["all"] : o.product === "council" ? [] : [o.product]));
       return json(env, {
-        products: [...new Set(orders.filter((o) => o.product !== "council").map((o) => o.product))],
-        councilOrders: orders.filter((o) => o.product === "council").map((o) => o.no),
+        products: [...new Set(products)],
+        councilOrders: orders.filter((o) => HAS_COUNCIL.has(o.product)).map((o) => o.no),
       });
     }
 

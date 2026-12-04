@@ -980,3 +980,41 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* 尊榮全解鎖 inside the council box */
+.council__premium {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+
+.council__premium-badge {
+  align-self: flex-start;
+  padding: 0.15rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: var(--terracotta);
+  color: var(--on-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.council__premium-desc {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.council__single {
+  min-height: 46px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--gold-text);
+  background: transparent;
+  color: var(--gold-text);
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-family: inherit;
+}

@@ -39,6 +39,21 @@ export function mountHero(root: HTMLElement, onStart: () => void) {
 
       <div class="hero__pricing">
         <p class="hero__pricing-title"><span class="zh">服務定價</span><span class="en">Pricing</span></p>
+        <div class="hero__pricing-item hero__pricing-item--bundle">
+          <span>
+            <span class="hero__pricing-badge"><span class="zh">最划算・上市優惠</span><span class="en">Best Value · Launch offer</span></span>
+            <span><span class="zh">⭐ 尊榮全解鎖</span><span class="en">⭐ Premium — everything</span></span>
+            <span class="hero__pricing-note"><span class="zh">議會＋完整報告＋兩年流年</span><span class="en">Council + full report + both forecasts</span></span>
+          </span>
+          <span class="hero__pricing-amount">
+            <span class="hero__pricing-strike">NT$486</span>
+            NT$299
+          </span>
+        </div>
+        <div class="hero__pricing-item">
+          <span><span class="zh">命理議會解盤</span><span class="en">The Reading Council</span></span>
+          <span class="hero__pricing-amount">NT$199</span>
+        </div>
         <div class="hero__pricing-item">
           <span><span class="zh">基礎完整報告</span><span class="en">Full Base Report</span></span>
           <span class="hero__pricing-amount">NT$149</span>
@@ -51,16 +66,7 @@ export function mountHero(root: HTMLElement, onStart: () => void) {
           <span><span class="zh">明年流年解析</span><span class="en">Next Year's Forecast</span></span>
           <span class="hero__pricing-amount">NT$69</span>
         </div>
-        <div class="hero__pricing-item hero__pricing-item--bundle">
-          <span>
-            <span class="hero__pricing-badge"><span class="zh">最划算</span><span class="en">Best Value</span></span>
-            <span><span class="zh">🎁 一次全部解鎖</span><span class="en">🎁 Unlock Everything</span></span>
-          </span>
-          <span class="hero__pricing-amount">
-            <span class="hero__pricing-strike">NT$287</span>
-            NT$249
-          </span>
-        </div>
+        <p class="hero__pricing-fine"><span class="zh">NT$486 為各項單買合計；上市優惠至 2027/1/31，之後尊榮全解鎖為 NT$399。</span><span class="en">NT$486 = all items bought separately. Launch price until 2027/1/31, then NT$399.</span></p>
       </div>
     `,
   );

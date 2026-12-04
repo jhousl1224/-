@@ -64,3 +64,15 @@
 
 - 綠界審核要求銷售頁顯示「與綠界賣家資料相同」的 email：目前為 starself1224@gmail.com。綠界登記的 email 若改了，這裡要同步改。
 - 頁尾含商品價格、付款方式、退款說明、隱私、內容聲明；價格改動時要和 `worker/src/index.ts` 的 `PRODUCTS` 一起改。
+
+## 定價（2026-12 起）
+
+| 項目 | 價格 | product key |
+|---|---|---|
+| 尊榮全解鎖（議會＋完整報告＋兩年流年） | NT$299 上市優惠 → **2027/2/1 起 NT$399** | `premium` |
+| 命理議會解盤 | NT$199 | `council` |
+| 完整報告 | NT$149 | `base` |
+| 今年／明年流年 | 各 NT$69 | `thisyear` / `nextyear` |
+
+- 舊的「全部解鎖 NT$249」（`all`）已下架，後端保留只為了相容舊訂單。
+- 網頁上已公告上市優惠至 2027/1/31，之後要真的改成 NT$399：改 `worker/src/index.ts` 的 `PRODUCTS.premium`、`src/components/council.ts` 的 `PREMIUM_PRICE`、`hero.ts`、`result.ts`、`footer.ts` 的文字。
