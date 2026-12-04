@@ -86,24 +86,28 @@ async function runCouncil(box: HTMLElement, profile: BirthProfile, orderNo: stri
   try {
     let result: CouncilResult | null = null;
     let failures = 0;
+    let lastError = "";
     for (let attempt = 0; attempt < 30 && !result; attempt++) {
       // each call advances the council by one stage (readers → reviews → chair)
       const res = await fetch(`${API_BASE}/api/council/${orderNo}`, { method: "POST" }).catch(() => null);
-      const data = (res ? await res.json().catch(() => ({})) : {}) as { status?: string; result?: CouncilResult };
+      const data = (res ? await res.json().catch(() => ({})) : {}) as { status?: string; result?: CouncilResult; error?: string; stage?: string };
+      if (data.error) lastError = `${data.stage ?? ""} ${data.error}`.trim();
       if (data.status === "done" && data.result) result = data.result;
       else if (data.status === "running") await new Promise((r) => setTimeout(r, 1500));
       else if (++failures < 3) await new Promise((r) => setTimeout(r, 4000));
-      else throw new Error(data.status ?? "network");
+      else throw new Error(lastError || data.status || (res ? `HTTP ${res.status}` : "network"));
     }
     if (!result) throw new Error("timeout");
     window.clearInterval(timer);
     renderReport(box, profile, result);
-  } catch {
+  } catch (err) {
     window.clearInterval(timer);
+    const code = esc(String((err as Error)?.message ?? err).slice(0, 120));
     box.innerHTML = `
       <p class="council__title"><span class="zh">議會暫時中斷了</span><span class="en">The council was interrupted</span></p>
       <p class="council__desc"><span class="zh">你的付款已經保留，不需要重新付款。請稍後按下方按鈕重試。</span><span class="en">Your payment is safe — no need to pay again. Please try again in a moment.</span></p>
       <button type="button" class="share-card-btn" data-role="retry"><span class="zh">重新召開議會</span><span class="en">Try again</span></button>
+      <p class="council__note">錯誤代碼：${code}</p>
     `;
     box.querySelector('[data-role="retry"]')!.addEventListener("click", () => void runCouncil(box, profile, orderNo));
   }

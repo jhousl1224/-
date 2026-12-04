@@ -139,7 +139,7 @@ async function handleEcpayCallback(env: Env, request: Request) {
 
 const MODEL_READER = "claude-sonnet-5-5";
 const MODEL_REVIEWER = "claude-haiku-5-5";
-const MODEL_CHAIR = "claude-opus-5-5";
+const MODEL_CHAIR = "claude-sonnet-5-5"; // fast enough to stay well inside the request time limit
 
 async function claude(env: Env, model: string, system: string, user: string, maxTokens: number) {
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -153,8 +153,10 @@ async function claude(env: Env, model: string, system: string, user: string, max
       body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
     });
     if (res.ok) {
-      const data = (await res.json()) as { content: { type: string; text?: string }[] };
-      return data.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+      const data = (await res.json()) as { content: { type: string; text?: string }[]; stop_reason?: string };
+      const text = data.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+      if (data.stop_reason === "max_tokens") throw new Error(`truncated at max_tokens (${model})`);
+      return text;
     }
     if (attempt === 1 || (res.status < 500 && res.status !== 429)) {
       throw new Error(`Claude API ${res.status}: ${(await res.text()).slice(0, 200)}`);
@@ -198,10 +200,29 @@ const READERS = [
 ];
 
 function extractJson(text: string): any {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("no JSON in chairman output");
-  return JSON.parse(text.slice(start, end + 1));
+  const cleaned = text.replace(/```(?:json)?/gi, "");
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error(`no JSON in chair output (len ${text.length})`);
+  const body = cleaned.slice(start, end + 1);
+  try {
+    return JSON.parse(body);
+  } catch {
+    // common model slip: trailing commas before } or ]
+    return JSON.parse(body.replace(/,\s*([}\]])/g, "$1"));
+  }
+}
+
+function validSynthesis(x: any) {
+  return (
+    x &&
+    typeof x.headline === "string" &&
+    Array.isArray(x.consensus) &&
+    x.consensus.length > 0 &&
+    x.consensus.every((c: any) => typeof c.title === "string" && Array.isArray(c.basis)) &&
+    Array.isArray(x.advice) &&
+    typeof x.summaryLine === "string"
+  );
 }
 
 const LABELS = ["甲", "乙", "丙"];
@@ -255,10 +276,13 @@ async function stageChair(env: Env, chart: string, readings: string[], reviews: 
   "advice": ["具體可執行的建議，每條 30 字內"],
   "summaryLine": "主席總結一句話，20 字內，中間用一個「，」分成兩段"
 }
-consensus 剛好 3 條；advice 3 到 4 條。評審指出的錯誤或空泛之處不要採用。`,
-    2000,
+consensus 剛好 3 條；advice 3 到 4 條。整份 JSON 控制在 700 字以內。評審指出的錯誤或空泛之處不要採用。`,
+    4000,
   );
-  return extractJson(chairText);
+  const synthesis = extractJson(chairText);
+  if (!validSynthesis(synthesis)) throw new Error("chair JSON missing fields");
+  if (typeof synthesis.divergence !== "string") synthesis.divergence = "";
+  return synthesis;
 }
 
 interface CouncilRecord {
