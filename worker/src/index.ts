@@ -655,10 +655,21 @@ export default {
       // 尊榮全解鎖 = every report ("all") + a council run
       const products = orders.flatMap((o) => (o.product === "premium" ? ["all"] : o.product === "council" ? [] : [o.product]));
       const reportOrder = (kind: string) => [...orders].reverse().find((o) => REPORT_GRANTS[kind].has(o.product))?.no ?? null;
+      // a 流年 report covers one year: once the site sells the next year, last year's purchase no longer unlocks it
+      let liunian: string | null = null;
+      for (const o of [...orders].reverse()) {
+        if (!REPORT_GRANTS.liunian.has(o.product)) continue;
+        const full = await getOrder(env, o.no);
+        const year = full?.year ?? liunianYear(new Date(full?.paidAt ?? full?.createdAt ?? Date.now()));
+        if (year === liunianYear()) {
+          liunian = o.no;
+          break;
+        }
+      }
       return json(env, {
         products: [...new Set(products)],
         councilOrders: orders.filter((o) => HAS_COUNCIL.has(o.product)).map((o) => o.no),
-        reportOrders: { deep: reportOrder("deep"), liunian: reportOrder("liunian") },
+        reportOrders: { deep: reportOrder("deep"), liunian },
       });
     }
 

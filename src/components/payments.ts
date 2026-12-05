@@ -97,6 +97,14 @@ function recordPurchase(input: BirthInput, product: Product, orderNo: string) {
   writeJson(PURCHASES_KEY, all);
 }
 
+function clearReportOrder(input: BirthInput, kind: ReportKind) {
+  const all = readJson<Purchases>(PURCHASES_KEY, {});
+  const entry = all[chartKey(input)];
+  if (!entry?.reportOrders?.[kind]) return;
+  delete entry.reportOrders[kind];
+  writeJson(PURCHASES_KEY, all);
+}
+
 function recordReportOrder(input: BirthInput, kind: ReportKind, orderNo: string) {
   const all = readJson<Purchases>(PURCHASES_KEY, {});
   const entry = (all[chartKey(input)] ??= { products: [], councilOrders: [] });
@@ -191,6 +199,7 @@ export async function applyPurchases() {
           data.councilOrders.forEach((no) => recordPurchase(input, "council", no));
           for (const [kind, no] of Object.entries(data.reportOrders ?? {})) {
             if (no) recordReportOrder(input, kind as ReportKind, no);
+            else if (kind === "liunian") clearReportOrder(input, "liunian"); // last year's 流年 doesn't unlock this year's
           }
         }
       }
