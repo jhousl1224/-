@@ -44,7 +44,7 @@
 - 1080×1920，用 Canvas 2D 繪製；畫之前先 `document.fonts.load` 所有字重。
 - A 金框命盤、B 極簡大字；C 命理議會等付費議會功能上線後再做（設計稿見 `design-reference/CardC.html`）。
 - 文案在 `src/lib/shareCardData.ts`。卡片上不得出現出生日期、時間、地點。
-- QR Code 圖檔：`public/share-qr.png`，內容固定為 https://jhousl1224.github.io/-/ 。網址改了要重新產生。
+- QR Code 圖檔：`public/share-qr.png`，內容固定為 https://starself.github.io/ 。網址改了要用 `python3 scripts/qr.py "<網址>" public/share-qr.png` 重新產生。
 
 ## 安全
 

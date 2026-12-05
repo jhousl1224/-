@@ -9,7 +9,7 @@
 
 export interface Env {
   ORDERS: KVNamespace;
-  SITE_URL: string; // e.g. https://jhousl1224.github.io/-/
+  SITE_URL: string; // e.g. https://starself.github.io/
   ECPAY_MODE?: string; // "production" | anything else = stage (test)
   ECPAY_MERCHANT_ID?: string;
   ECPAY_HASH_KEY?: string;
