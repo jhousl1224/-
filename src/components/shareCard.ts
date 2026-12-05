@@ -552,9 +552,270 @@ function drawCardC(ctx: CanvasRenderingContext2D, council: CouncilSynthesis, qr:
   drawQr(ctx, qr, L + boxW - 40 - 140, fy + 36, 140);
 }
 
+// ---------- cards D / E: 深度報告・流年運勢（付費限定） ----------
+
+interface ReportBlock {
+  title: string;
+  hint: string;
+  body: string;
+}
+
+/** Splits an AI report (【標題｜摘要】 sections) into blocks. */
+function parseReport(text: string): ReportBlock[] {
+  return text
+    .split(/\n(?=【)/)
+    .map((block) => {
+      const m = block.trim().match(/^【([^】]{1,50})】\s*([\s\S]*)$/);
+      if (!m) return null;
+      const [title, hint = ""] = m[1].split(/[｜|]/).map((x) => x.trim());
+      return { title, hint, body: m[2].trim() };
+    })
+    .filter((b): b is ReportBlock => Boolean(b));
+}
+
+const findBlock = (blocks: ReportBlock[], key: string) => blocks.find((b) => b.title.includes(key));
+
+/** The 方向 line of the closing 明燈 card. */
+function lampDirection(blocks: ReportBlock[]) {
+  const lamp = findBlock(blocks, "明燈");
+  const line = lamp?.body.split(/\n+/).find((l) => /^方向[:：]/.test(l.trim()));
+  return line ? line.trim().replace(/^方向[:：]\s*/, "") : "";
+}
+
+const NO_LINE_START = "，。、；：！？）」』》,.;:!?)";
+
+/** Wraps CJK text into lines no wider than maxWidth (punctuation never starts a line). */
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
+  const lines: string[] = [];
+  let cur = "";
+  for (const ch of [...text]) {
+    if (cur && ctx.measureText(cur + ch).width > maxWidth && !NO_LINE_START.includes(ch)) {
+      lines.push(cur);
+      cur = ch;
+    } else cur += ch;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+/** Picks the largest size (down to minSize) at which the text fits in maxLines. */
+function fitWrap(ctx: CanvasRenderingContext2D, text: string, weight: number, size: number, minSize: number, family: string, maxWidth: number, maxLines: number) {
+  let s = size;
+  for (;;) {
+    ctx.font = font(weight, s, family);
+    const lines = wrapLines(ctx, text, maxWidth);
+    if (lines.length <= maxLines || s <= minSize) return { size: s, lines: lines.slice(0, maxLines) };
+    s -= 2;
+  }
+}
+
+function paperBackground(ctx: CanvasRenderingContext2D) {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, H * 0.7);
+  glow.addColorStop(0, "#f2e2c4");
+  glow.addColorStop(0.55, "rgba(251, 248, 242, 0.4)");
+  glow.addColorStop(1, "rgba(251, 248, 242, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = "alphabetic";
+}
+
+/** Three summary rows: coloured topic seal + the section's one-line summary. */
+function drawSummaryRows(ctx: CanvasRenderingContext2D, rows: { label: string; text: string }[], top: number) {
+  const L = 80;
+  const boxW = W - 160;
+  const colors = [C.terracotta, C.goldText, C.olive];
+  rows.slice(0, 3).forEach((row, i) => {
+    const y = top + i * 164;
+    ctx.save();
+    softShadow(ctx);
+    ctx.fillStyle = C.surface;
+    roundRect(ctx, L, y, boxW, 140, 22);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = C.line;
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, L, y, boxW, 140, 22);
+    ctx.stroke();
+
+    const cx = L + 80;
+    const cy = y + 70;
+    ctx.fillStyle = colors[i];
+    ctx.beginPath();
+    ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = C.surface;
+    ctx.font = font(700, 40, SERIF);
+    ctx.textAlign = "center";
+    ctx.fillText(row.label, cx, cy + 14);
+    ctx.textAlign = "left";
+
+    const textX = L + 156;
+    const textW = boxW - 156 - 36;
+    ctx.fillStyle = C.ink;
+    const fit = fitWrap(ctx, row.text, 700, 40, 30, SANS, textW, 2);
+    const lh = fit.size * 1.35;
+    const startY = cy + fit.size * 0.36 - ((fit.lines.length - 1) * lh) / 2;
+    fit.lines.forEach((line, li) => ctx.fillText(line, textX, startY + li * lh));
+  });
+}
+
+/** The 明燈 panel: small label, then the direction in warm gold serif. */
+function drawLampPanel(ctx: CanvasRenderingContext2D, label: string, text: string, top: number, height: number) {
+  const L = 80;
+  const boxW = W - 160;
+  const g = ctx.createLinearGradient(0, top, 0, top + height);
+  g.addColorStop(0, "#fdf6e6");
+  g.addColorStop(1, C.sand);
+  ctx.save();
+  ctx.shadowColor = "rgba(201, 165, 92, 0.22)";
+  ctx.shadowBlur = 30;
+  ctx.shadowOffsetY = 10;
+  ctx.fillStyle = g;
+  roundRect(ctx, L, top, boxW, height, 26);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = C.gold;
+  ctx.lineWidth = 2;
+  roundRect(ctx, L, top, boxW, height, 26);
+  ctx.stroke();
+
+  // small lamp flame
+  const fx = W / 2;
+  const fy = top + 58;
+  const flame = ctx.createRadialGradient(fx, fy, 0, fx, fy, 26);
+  flame.addColorStop(0, "#f3d27a");
+  flame.addColorStop(1, "rgba(201, 165, 92, 0)");
+  ctx.fillStyle = flame;
+  ctx.beginPath();
+  ctx.arc(fx, fy, 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = C.terracotta;
+  ctx.beginPath();
+  ctx.moveTo(fx, fy - 18);
+  ctx.quadraticCurveTo(fx + 12, fy, fx, fy + 12);
+  ctx.quadraticCurveTo(fx - 12, fy, fx, fy - 18);
+  ctx.fill();
+
+  ctx.fillStyle = C.terracotta;
+  ctx.font = font(500, 28, SANS);
+  spaced(ctx, label, W / 2, top + 124, 8, "center");
+
+  ctx.fillStyle = C.goldText;
+  const fit = fitWrap(ctx, text, 700, 44, 32, SERIF, boxW - 120, 3);
+  const lh = fit.size * 1.55;
+  const block = (fit.lines.length - 1) * lh;
+  const startY = top + 124 + (height - 124) / 2 + fit.size * 0.35 - block / 2;
+  ctx.textAlign = "center";
+  fit.lines.forEach((line, i) => ctx.fillText(line, W / 2, startY + i * lh));
+  ctx.textAlign = "left";
+}
+
+function drawReportFooter(ctx: CanvasRenderingContext2D, qr: HTMLImageElement | null, title: string, sub: string) {
+  const L = 80;
+  const boxW = W - 160;
+  const fy = 1653;
+  ctx.fillStyle = C.ink;
+  roundRect(ctx, L, fy, boxW, 212, 22);
+  ctx.fill();
+  ctx.fillStyle = "#efdcaa";
+  ctx.font = font(700, 40, SERIF);
+  ctx.fillText(title, L + 40, fy + 92);
+  ctx.fillStyle = C.sand;
+  ctx.font = font(400, 27, SANS);
+  ctx.fillText(sub, L + 40, fy + 140);
+  drawQr(ctx, qr, L + boxW - 40 - 140, fy + 36, 140);
+}
+
+function drawCardD(ctx: CanvasRenderingContext2D, text: string, qr: HTMLImageElement | null) {
+  const blocks = parseReport(text);
+  paperBackground(ctx);
+
+  ctx.fillStyle = C.goldText;
+  ctx.font = font(700, 28, SERIF);
+  spaced(ctx, SITE_NAME, W / 2, 146, 10, "center");
+  ctx.font = font(900, 104, SERIF);
+  goldText(ctx, "我的命格", W / 2, 286, 104, 16);
+  ctx.fillStyle = C.inkSoft;
+  ctx.font = font(400, 30, SANS);
+  spaced(ctx, "深度報告解讀・專屬命盤分析", W / 2, 346, 4, "center");
+
+  // 命格一句話
+  const oneLiner = findBlock(blocks, "一句話")?.body.split(/\n+/)[0] ?? "";
+  ctx.fillStyle = C.gold;
+  ctx.fillRect(W / 2 - 60, 398, 120, 2);
+  ctx.fillStyle = C.ink;
+  const fit = fitWrap(ctx, oneLiner, 700, 54, 40, SERIF, W - 220, 2);
+  const lh = fit.size * 1.5;
+  ctx.textAlign = "center";
+  fit.lines.forEach((line, i) => ctx.fillText(line, W / 2, 498 + (fit.lines.length === 1 ? lh / 2 : 0) + i * lh));
+  ctx.textAlign = "left";
+
+  const rows = [
+    { label: "情", text: findBlock(blocks, "感情")?.hint ?? "" },
+    { label: "業", text: findBlock(blocks, "工作方向")?.hint || findBlock(blocks, "事業")?.hint || "" },
+    { label: "財", text: findBlock(blocks, "財運")?.hint ?? "" },
+  ].filter((r) => r.text);
+  drawSummaryRows(ctx, rows, 680);
+
+  drawLampPanel(ctx, "給我的一盞明燈", lampDirection(blocks), 1196, 400);
+  drawReportFooter(ctx, qr, "你的命盤藏著什麼？", "掃碼免費排盤・星語所");
+}
+
+function drawCardE(ctx: CanvasRenderingContext2D, text: string, year: number, qr: HTMLImageElement | null) {
+  const blocks = parseReport(text);
+  paperBackground(ctx);
+
+  const overview = findBlock(blocks, "總論");
+  const gz = overview?.title.match(/[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]/)?.[0] ?? "";
+
+  ctx.fillStyle = C.goldText;
+  ctx.font = font(700, 28, SERIF);
+  spaced(ctx, SITE_NAME, W / 2, 146, 10, "center");
+  ctx.fillStyle = C.terracotta;
+  ctx.font = font(500, 32, SANS);
+  spaced(ctx, `${year}`, W / 2, 222, 14, "center");
+  ctx.font = font(900, 130, SERIF);
+  goldText(ctx, gz ? `${gz}年` : `${year}`, W / 2, 360, 130, 18);
+  ctx.fillStyle = C.inkSoft;
+  ctx.font = font(400, 30, SANS);
+  spaced(ctx, "我的流年運勢・逐月解析", W / 2, 424, 4, "center");
+
+  ctx.fillStyle = C.gold;
+  ctx.fillRect(W / 2 - 60, 470, 120, 2);
+  ctx.fillStyle = C.ink;
+  const fit = fitWrap(ctx, overview?.hint ?? "", 700, 54, 40, SERIF, W - 220, 2);
+  const lh = fit.size * 1.5;
+  ctx.textAlign = "center";
+  fit.lines.forEach((line, i) => ctx.fillText(line, W / 2, 566 + (fit.lines.length === 1 ? lh / 2 : 0) + i * lh));
+  ctx.textAlign = "left";
+
+  const rows = [
+    { label: "情", text: findBlock(blocks, "感情")?.hint ?? "" },
+    { label: "業", text: findBlock(blocks, "事業")?.hint ?? "" },
+    { label: "財", text: findBlock(blocks, "財運")?.hint ?? "" },
+  ].filter((r) => r.text);
+  drawSummaryRows(ctx, rows, 730);
+
+  drawLampPanel(ctx, "這一年的明燈", lampDirection(blocks), 1240, 356);
+  drawReportFooter(ctx, qr, `你的 ${year} 會怎麼走？`, "掃碼免費排盤・星語所");
+}
+
+/** AI reports shown on the page, so the share modal can offer cards D / E. */
+const reports: { deep?: string; liunian?: { text: string; year: number } } = {};
+export function rememberReportForShare(kind: "deep" | "liunian", text: string, year?: number) {
+  if (kind === "deep") reports.deep = text;
+  else reports.liunian = { text, year: year ?? new Date().getFullYear() + 1 };
+}
+window.addEventListener("starself:report-reset", () => {
+  delete reports.deep;
+  delete reports.liunian;
+});
+
 // ---------- public API ----------
 
-export type ShareCardStyle = "A" | "B" | "C";
+export type ShareCardStyle = "A" | "B" | "C" | "D" | "E";
 
 export async function renderShareCard(
   profile: BirthProfile,
@@ -569,6 +830,8 @@ export async function renderShareCard(
   const ctx = canvas.getContext("2d")!;
   const d = buildCardData(profile);
   if (style === "C" && council) drawCardC(ctx, council, qr);
+  else if (style === "D" && reports.deep) drawCardD(ctx, reports.deep, qr);
+  else if (style === "E" && reports.liunian) drawCardE(ctx, reports.liunian.text, reports.liunian.year, qr);
   else if (style === "B") drawCardB(ctx, d);
   else drawCardA(ctx, d, qr);
   return canvas;
@@ -579,13 +842,13 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
 }
 
 /** Full-screen preview with style switcher, share and save. */
-export function openShareCardModal(profile: BirthProfile, council?: CouncilSynthesis) {
-  const styles: { key: ShareCardStyle; zh: string; en: string }[] = [
-    { key: "A", zh: "金框命盤", en: "Gold Frame" },
-    { key: "B", zh: "極簡大字", en: "Minimal" },
-  ];
-  if (council) styles.unshift({ key: "C", zh: "命理議會", en: "Council" });
-  let index = 0;
+export function openShareCardModal(profile: BirthProfile, council?: CouncilSynthesis, start?: ShareCardStyle) {
+  const styles: { key: ShareCardStyle; zh: string; en: string }[] = [];
+  if (council) styles.push({ key: "C", zh: "命理議會", en: "Council" });
+  if (reports.deep) styles.push({ key: "D", zh: "深度報告", en: "Reading" });
+  if (reports.liunian) styles.push({ key: "E", zh: "流年運勢", en: "Forecast" });
+  styles.push({ key: "A", zh: "金框命盤", en: "Gold Frame" }, { key: "B", zh: "極簡大字", en: "Minimal" });
+  let index = Math.max(0, styles.findIndex((x) => x.key === start));
   const cache = new Map<ShareCardStyle, { canvas: HTMLCanvasElement; url: string }>();
 
   const overlay = document.createElement("div");
@@ -603,7 +866,7 @@ export function openShareCardModal(profile: BirthProfile, council?: CouncilSynth
         ${styles
           .map(
             (s, i) =>
-              `<button type="button" role="tab" class="share-modal__tab${i === 0 ? " is-active" : ""}" data-index="${i}"><span class="zh">${s.zh}</span><span class="en">${s.en}</span></button>`,
+              `<button type="button" role="tab" class="share-modal__tab${i === index ? " is-active" : ""}" data-index="${i}"><span class="zh">${s.zh}</span><span class="en">${s.en}</span></button>`,
           )
           .join("")}
       </div>
@@ -704,5 +967,5 @@ export function openShareCardModal(profile: BirthProfile, council?: CouncilSynth
     note.textContent = "如果沒有自動下載，請長按圖片選「儲存影像」。";
   });
 
-  void show(0);
+  void show(index);
 }

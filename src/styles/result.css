@@ -631,13 +631,17 @@
 .share-modal__tabs {
   display: flex;
   gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 4px;
   background: var(--sand);
   border-radius: var(--radius-pill);
 }
 
 .share-modal__tab {
-  flex: 1;
+  flex: 1 0 auto;
+  padding: 0 10px;
+  white-space: nowrap;
   min-height: 40px;
   border: none;
   border-radius: var(--radius-pill);
