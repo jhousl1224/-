@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #fbf8f2; --surface: #fffdf9; --sand: #f2e8d8; --line: #d9c7a7; --gold: #c9a55c;
+    --gold-text: #8a6a2e; --terracotta: #a8653f; --olive: #7c7650; --ink: #3b2a1e; --ink-soft: #6e5a47;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1080px; background: var(--bg); color: var(--ink); font-family: "Noto Sans TC", sans-serif; }
+  .page { padding: 72px 64px 64px; background: radial-gradient(ellipse at 50% 0, #f2e2c4 0, rgba(251,248,242,0) 900px); }
+  .serif { font-family: "Noto Serif TC", serif; }
+  header { text-align: center; padding-bottom: 40px; border-bottom: 2px solid var(--gold); }
+  .brand { font-family: "Noto Serif TC", serif; font-size: 30px; letter-spacing: 10px; color: var(--gold-text); font-weight: 700; }
+  h1 { font-family: "Noto Serif TC", serif; font-weight: 900; font-size: 64px; letter-spacing: 6px; margin: 18px 0 10px;
+       background: linear-gradient(180deg, #d8bb7c 0%, #b8924a 38%, #85652a 62%, #c4a15a 82%, #8a6a2e 100%);
+       -webkit-background-clip: text; color: transparent; }
+  .sub { font-size: 30px; color: var(--ink); font-weight: 700; letter-spacing: 3px; }
+  .meta { margin-top: 22px; display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+  .meta span { background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; padding: 10px 24px; font-size: 22px; color: var(--ink-soft); }
+  .meta b { color: var(--terracotta); font-weight: 700; }
+  section { margin-top: 52px; }
+  h2 { font-family: "Noto Serif TC", serif; font-size: 38px; font-weight: 700; color: var(--gold-text); letter-spacing: 4px; margin-bottom: 22px; display: flex; align-items: center; gap: 16px; }
+  h2::before { content: ""; width: 10px; height: 38px; border-radius: 5px; background: var(--terracotta); }
+  .card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 24px; padding: 30px 36px; box-shadow: 0 8px 24px rgba(120,90,50,.08); }
+  p.text { font-size: 24px; line-height: 1.8; }
+  .tags { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+  .tags span { background: var(--sand); color: var(--gold-text); border-radius: 999px; padding: 8px 20px; font-size: 21px; font-weight: 700; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .step { background: var(--surface); border: 1.5px solid var(--line); border-radius: 22px; padding: 18px 18px 22px; text-align: center; }
+  .step .no { display: inline-flex; width: 48px; height: 48px; border-radius: 50%; background: var(--terracotta); color: #fffdf9; font-weight: 700; font-size: 26px; align-items: center; justify-content: center; }
+  .step h3 { font-size: 26px; margin: 10px 0 6px; font-weight: 700; }
+  .step p { font-size: 19px; line-height: 1.55; color: var(--ink-soft); min-height: 60px; }
+  .phone { margin: 14px auto 0; width: 240px; height: 480px; border-radius: 30px; border: 8px solid #3b2a1e; overflow: hidden; background: var(--bg); }
+  .phone img { width: 100%; display: block; }
+  .pay { margin: 14px auto 0; width: 240px; height: 480px; border-radius: 30px; border: 8px solid #3b2a1e; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; }
+  .pay .logo { font-size: 30px; font-weight: 900; color: #0b7d3e; letter-spacing: 2px; }
+  .pay .lock { width: 70px; height: 70px; border-radius: 50%; background: #e8f4ec; display: flex; align-items: center; justify-content: center; font-size: 36px; }
+  .pay .field { width: 100%; height: 40px; border-radius: 8px; border: 1.5px solid #ccc; font-size: 16px; color: #999; display: flex; align-items: center; padding-left: 12px; }
+  .pay .btn { width: 100%; height: 46px; border-radius: 10px; background: #0b7d3e; color: #fff; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .pay small { font-size: 15px; color: #777; line-height: 1.5; text-align: center; }
+  .cardimg { margin: 14px auto 0; width: 240px; height: 480px; border-radius: 16px; overflow: hidden; border: 1.5px solid var(--line); box-shadow: 0 8px 20px rgba(120,90,50,.14); }
+  .cardimg img { width: 100%; height: 100%; object-fit: cover; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1.5px solid var(--line); border-radius: 24px; overflow: hidden; }
+  th { background: var(--sand); color: var(--gold-text); font-size: 22px; padding: 16px 22px; text-align: left; letter-spacing: 2px; }
+  td { font-size: 22px; padding: 22px; border-top: 1.5px solid var(--line); vertical-align: top; line-height: 1.6; }
+  td.name { font-weight: 700; font-size: 25px; width: 260px; }
+  td.price { width: 200px; text-align: right; font-weight: 900; font-size: 32px; color: var(--terracotta); white-space: nowrap; }
+  td.price s { display: block; font-size: 19px; color: var(--ink-soft); font-weight: 400; }
+  td.price small { display: block; font-size: 17px; color: var(--ink-soft); font-weight: 400; }
+  .badge { display: inline-block; background: var(--terracotta); color: #fffdf9; font-size: 16px; padding: 3px 12px; border-radius: 999px; margin-left: 8px; vertical-align: middle; }
+  .note { font-size: 20px; color: var(--ink-soft); margin-top: 14px; line-height: 1.6; }
+  .terms h3 { font-size: 25px; font-weight: 700; color: var(--terracotta); margin: 22px 0 8px; }
+  .terms h3:first-child { margin-top: 0; }
+  .terms p { font-size: 22px; line-height: 1.75; }
+  footer { margin-top: 52px; background: var(--ink); color: #efdcaa; border-radius: 24px; padding: 34px 40px; display: flex; justify-content: space-between; align-items: center; }
+  footer .l b { display: block; font-family: "Noto Serif TC", serif; font-size: 34px; margin-bottom: 8px; }
+  footer .l span { font-size: 22px; color: var(--sand); line-height: 1.7; display: block; }
+  footer img { width: 150px; height: 150px; border-radius: 14px; background: #fff; padding: 6px; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand">星語所 STARSELF</div>
+    <h1>線上命理分析服務</h1>
+    <div class="sub">服務流程與商品價目表</div>
+    <div class="meta">
+      <span>網站 <b>https://jhousl1224.github.io/-/</b></span>
+      <span>客服信箱 <b>starself1224@gmail.com</b></span>
+    </div>
+  </header>
+
+  <section>
+    <h2>服務說明</h2>
+    <div class="card">
+      <p class="text">星語所結合紫微斗數、八字、西洋星座與生肖，使用者輸入生辰即可<b>免費</b>取得命盤速寫與分享卡。付費項目為<b>線上數位內容</b>：由 AI 依使用者自己的命盤即時撰寫專屬報告，每份內容皆不相同，付款完成後立即在網頁上顯示，不寄送實體商品。</p>
+      <div class="tags"><span>紫微斗數</span><span>八字</span><span>西洋星座</span><span>生肖</span><span>AI 專屬撰寫</span><span>手機即可使用</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>服務流程</h2>
+    <div class="steps">
+      <div class="step"><span class="no">1</span><h3>輸入生辰資料</h3><p>國曆／農曆生日、出生時間、出生地與性別</p><div class="phone"><img src="s1.png"></div></div>
+      <div class="step"><span class="no">2</span><h3>免費命盤速寫</h3><p>立即看到紫微、八字、星座、生肖重點，可存成分享卡</p><div class="phone"><img src="s2.png"></div></div>
+      <div class="step"><span class="no">3</span><h3>選購付費項目</h3><p>需要更完整的分析時，選擇想要的報告並同意購買須知</p><div class="phone"><img src="s3.png"></div></div>
+      <div class="step"><span class="no">4</span><h3>綠界信用卡付款</h3><p>導向綠界科技安全付款頁，本站不經手信用卡資料</p>
+        <div class="pay"><div class="logo">綠界科技 ECPay</div><div class="lock">🔒</div><div class="field">信用卡卡號</div><div class="field">有效期限／安全碼</div><div class="btn">確認付款</div><small>（付款頁示意）<br>付款完成後自動返回星語所</small></div></div>
+      <div class="step"><span class="no">5</span><h3>AI 專屬報告</h3><p>回到網站約 1 分鐘，報告依使用者命盤撰寫完成並顯示</p><div class="phone"><img src="s5.png"></div></div>
+      <div class="step"><span class="no">6</span><h3>明燈指引與分享卡</h3><p>報告以「一盞明燈」收尾，可產生分享卡；換裝置輸入相同生辰可重新開啟</p><div class="cardimg"><img src="card.png"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>商品價目表</h2>
+    <table>
+      <tr><th>商品</th><th>內容</th><th style="text-align:right">價格</th></tr>
+      <tr><td class="name">尊榮全解鎖<span class="badge">最划算</span></td><td>命理議會＋深度報告解讀＋流年運勢，一次全部解鎖</td><td class="price"><s>單買合計 NT$597</s>NT$299<small>上市優惠至 2027/1/31<br>之後 NT$399</small></td></tr>
+      <tr><td class="name">命理議會解盤</td><td>紫微、八字、星座三位 AI 命理師各自解盤、匿名互評，由主席整合成一份議會報告，附專屬分享卡</td><td class="price">NT$199</td></tr>
+      <tr><td class="name">深度報告解讀</td><td>命格一句話、感情、事業、適合的工作方向、財運、健康、家庭與現況分析，以「一盞明燈」方向指引收尾，附分享卡</td><td class="price">NT$199</td></tr>
+      <tr><td class="name">流年運勢・逐月解析</td><td>全年總論；感情、事業、財運、健康、家庭五大面向；十二個月逐月重點與「這一年的明燈」，附分享卡</td><td class="price">NT$199</td></tr>
+    </table>
+    <p class="note">・皆為一次性購買的線上數位內容，無訂閱、無自動續扣。　・付款方式：綠界科技（ECPay）信用卡。<br>・流年運勢於每年 10 月起提供隔年版本，1～9 月提供當年版本。</p>
+  </section>
+
+  <section>
+    <h2>購買須知</h2>
+    <div class="card terms">
+      <h3>商品性質</h3>
+      <p>每份報告都由 AI 依使用者輸入的生辰命盤專屬撰寫，不是共用範本。以上皆為線上數位內容，付款完成後立即在網頁顯示，不另寄送實體商品。輸入相同生辰資料，可在任何裝置重新開啟已購買的內容。</p>
+      <h3>付款方式</h3>
+      <p>透過綠界科技（ECPay）信用卡付款，本站不會取得或儲存信用卡資料。</p>
+      <h3>退款說明</h3>
+      <p>本服務為付款後立即提供的線上數位內容，於使用者點擊付款並同意本須知後開始提供，依法不適用七天猶豫期。若因系統問題未能取得已購買的內容，請來信 starself1224@gmail.com 並附上付款時間，我們會協助補發；確認無法提供時，將全額退款。</p>
+      <h3>隱私</h3>
+      <p>使用者輸入的生辰資料只用於排盤與產生報告，以及在不同裝置找回已購買的內容，不會出售或提供給第三方。</p>
+      <h3>內容聲明</h3>
+      <p>本站內容依傳統命理整理，部分由 AI 產生，僅供參考與自我探索，不構成醫療、法律、財務或投資建議。</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="l"><b>星語所 StarSelf</b><span>客服信箱：starself1224@gmail.com</span><span>網站：https://jhousl1224.github.io/-/</span></div>
+    <img src="qr.png">
+  </footer>
+</div>
+</body>
+</html>

@@ -26,6 +26,16 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
+      - id: site
+        name: Work out the site address from the repository name
+        run: |
+          OWNER="${{ github.repository_owner }}"; OWNER="${OWNER,,}"
+          REPO="${{ github.event.repository.name }}"
+          if [ "${REPO,,}" = "$OWNER.github.io" ]; then
+            echo "base=/" >> "$GITHUB_OUTPUT"; echo "url=https://$OWNER.github.io/" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=/$REPO/" >> "$GITHUB_OUTPUT"; echo "url=https://$OWNER.github.io/$REPO/" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -37,6 +47,7 @@ jobs:
           ECPAY_HASH_KEY: ${{ secrets.ECPAY_HASH_KEY }}
           ECPAY_HASH_IV: ${{ secrets.ECPAY_HASH_IV }}
           ECPAY_MODE: ${{ vars.ECPAY_MODE || 'stage' }}
+          SITE_URL: ${{ steps.site.outputs.url }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "CLOUDFLARE_API_TOKEN not set — skipping backend deploy."
@@ -73,7 +84,7 @@ jobs:
           test -n "$KV_ID"
           sed -i "s/__ORDERS_KV_ID__/$KV_ID/" wrangler.toml
 
-          npx wrangler deploy --var "ECPAY_MODE:$ECPAY_MODE" | tee deploy.log
+          npx wrangler deploy --var "ECPAY_MODE:$ECPAY_MODE" --var "SITE_URL:$SITE_URL" | tee deploy.log
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -n1)
           echo "Backend URL: $URL"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
@@ -91,6 +102,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - id: site
+        name: Work out the site address from the repository name
+        run: |
+          OWNER="${{ github.repository_owner }}"; OWNER="${OWNER,,}"
+          REPO="${{ github.event.repository.name }}"
+          if [ "${REPO,,}" = "$OWNER.github.io" ]; then
+            echo "base=/" >> "$GITHUB_OUTPUT"; echo "url=https://$OWNER.github.io/" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=/$REPO/" >> "$GITHUB_OUTPUT"; echo "url=https://$OWNER.github.io/$REPO/" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -98,6 +119,8 @@ jobs:
       - run: npm run build
         env:
           VITE_API_BASE: ${{ needs.api.outputs.url }}
+          VITE_BASE: ${{ steps.site.outputs.base }}
+          VITE_SITE_URL: ${{ steps.site.outputs.url }}
       - uses: actions/configure-pages@v5
         with:
           enablement: true
