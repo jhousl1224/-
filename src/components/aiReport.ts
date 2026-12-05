@@ -12,10 +12,11 @@ function formatReport(text: string) {
   return esc(text.trim())
     .split(/\n(?=【)/)
     .map((block) => {
-      const m = block.match(/^【([^】]{1,30})】\s*([\s\S]*)$/);
+      const m = block.match(/^【([^】]{1,50})】\s*([\s\S]*)$/);
       if (!m) return `<p>${block.replace(/\n+/g, "<br>")}</p>`;
+      const [title, hint] = m[1].split(/[｜|]/).map((x) => x.trim());
       const body = m[2].trim().replace(/\n+/g, "<br>");
-      return `<section class="ai-report__block"><h3 class="ai-report__h">${m[1]}</h3>${body ? `<p>${body}</p>` : ""}</section>`;
+      return `<section class="ai-report__block"><h3 class="ai-report__h">${title}${hint ? `<span class="ai-report__hint">${hint}</span>` : ""}</h3>${body ? `<p>${body}</p>` : ""}</section>`;
     })
     .join("");
 }
