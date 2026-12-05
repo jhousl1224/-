@@ -284,7 +284,9 @@ export function mountResult(root: HTMLElement) {
 
     // paid: the AI-written report replaces the template previews (deep report covers 現況分析 too)
     const deepReport = mountAiReport(content, "deep", profile, () => {
-      teaserHeading.innerHTML = `${buildHeadingEmblem()}<h2 class="zh">深度報告解讀</h2><h2 class="en">Your In-depth Reading</h2>`;
+      // no emblem here: the guide's emblem sits right above it
+      teaserHeading.innerHTML = `<h2 class="zh">深度報告解讀</h2><h2 class="en">Your In-depth Reading</h2>`;
+      guide.say("你的深度報告正在依命盤專屬撰寫，就在下面！", "Your in-depth reading is being written for your chart — right below!");
       [cta, teaserStack, statusHeading, statusCta, statusStack, statusDivider].forEach((el) => el.remove());
       bundleOffer.style.display = "none";
     });
