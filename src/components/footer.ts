@@ -20,8 +20,8 @@ export function mountFooter(app: HTMLElement) {
         <ul>
           <li>尊榮全解鎖（命理議會＋深度報告解讀＋流年運勢）：NT$${PRICE.premium}（上市優惠至 2027/1/31，之後為 NT$${PRICE.premiumRegular}）</li>
           <li>命理議會解盤（三位 AI 命理師解盤、互評與主席整合報告，附專屬分享卡）：NT$${PRICE.council}</li>
-          <li>深度報告解讀（感情、事業、財運、健康、家庭與現況分析，附三個行動建議）：NT$${PRICE.deep}</li>
-          <li>${liunianYear()} 流年運勢・逐月解析（全年總論、四大面向與十二個月重點）：NT$${PRICE.liunian}</li>
+          <li>深度報告解讀（感情、事業、適合的工作方向、財運、健康、家庭與現況分析，附「一盞明燈」方向指引）：NT$${PRICE.deep}</li>
+          <li>${liunianYear()} 流年運勢・逐月解析（全年總論，感情、事業、財運、健康、家庭五大面向，十二個月重點與「這一年的明燈」）：NT$${PRICE.liunian}</li>
         </ul>
         <p>每份報告都由 AI 依你輸入的生辰命盤專屬撰寫，不是共用範本，因此每個人的內容都不同。以上皆為線上數位內容，付款完成後立即在本網頁顯示，不另寄送實體商品。輸入相同生辰資料，可在任何裝置重新開啟已購買的內容。</p>
 
