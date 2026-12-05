@@ -622,39 +622,40 @@ function paperBackground(ctx: CanvasRenderingContext2D) {
 }
 
 /** Three summary rows: coloured topic seal + the section's one-line summary. */
-function drawSummaryRows(ctx: CanvasRenderingContext2D, rows: { label: string; text: string }[], top: number) {
+function drawSummaryRows(ctx: CanvasRenderingContext2D, rows: { label: string; text: string }[], top: number, rowH = 140) {
   const L = 80;
   const boxW = W - 160;
-  const colors = [C.terracotta, C.goldText, C.olive];
-  rows.slice(0, 3).forEach((row, i) => {
-    const y = top + i * 164;
+  const colors = [C.terracotta, C.goldText, C.olive, "#9a7b5a", "#b07a56"];
+  const r = Math.round(rowH * 0.33);
+  rows.slice(0, 5).forEach((row, i) => {
+    const y = top + i * (rowH + 24);
     ctx.save();
     softShadow(ctx);
     ctx.fillStyle = C.surface;
-    roundRect(ctx, L, y, boxW, 140, 22);
+    roundRect(ctx, L, y, boxW, rowH, 22);
     ctx.fill();
     ctx.restore();
     ctx.strokeStyle = C.line;
     ctx.lineWidth = 1.5;
-    roundRect(ctx, L, y, boxW, 140, 22);
+    roundRect(ctx, L, y, boxW, rowH, 22);
     ctx.stroke();
 
-    const cx = L + 80;
-    const cy = y + 70;
+    const cx = L + 34 + r;
+    const cy = y + rowH / 2;
     ctx.fillStyle = colors[i];
     ctx.beginPath();
-    ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = C.surface;
-    ctx.font = font(700, 40, SERIF);
+    ctx.font = font(700, Math.round(r * 0.87), SERIF);
     ctx.textAlign = "center";
-    ctx.fillText(row.label, cx, cy + 14);
+    ctx.fillText(row.label, cx, cy + r * 0.3);
     ctx.textAlign = "left";
 
-    const textX = L + 156;
-    const textW = boxW - 156 - 36;
+    const textX = cx + r + 30;
+    const textW = L + boxW - 36 - textX;
     ctx.fillStyle = C.ink;
-    const fit = fitWrap(ctx, row.text, 700, 40, 30, SANS, textW, 2);
+    const fit = fitWrap(ctx, row.text, 700, rowH >= 140 ? 40 : 36, 28, SANS, textW, 2);
     const lh = fit.size * 1.35;
     const startY = cy + fit.size * 0.36 - ((fit.lines.length - 1) * lh) / 2;
     fit.lines.forEach((line, li) => ctx.fillText(line, textX, startY + li * lh));
@@ -703,7 +704,7 @@ function drawLampPanel(ctx: CanvasRenderingContext2D, label: string, text: strin
   spaced(ctx, label, W / 2, top + 124, 8, "center");
 
   ctx.fillStyle = C.goldText;
-  const fit = fitWrap(ctx, text, 700, 44, 32, SERIF, boxW - 120, 3);
+  const fit = fitWrap(ctx, text, 700, height < 320 ? 40 : 44, 30, SERIF, boxW - 120, 3);
   const lh = fit.size * 1.55;
   const block = (fit.lines.length - 1) * lh;
   const startY = top + 124 + (height - 124) / 2 + fit.size * 0.35 - block / 2;
@@ -728,7 +729,7 @@ function drawReportFooter(ctx: CanvasRenderingContext2D, qr: HTMLImageElement | 
   drawQr(ctx, qr, L + boxW - 40 - 140, fy + 36, 140);
 }
 
-function drawCardD(ctx: CanvasRenderingContext2D, text: string, qr: HTMLImageElement | null) {
+function drawCardD(ctx: CanvasRenderingContext2D, text: string, qr: HTMLImageElement | null, full = false) {
   const blocks = parseReport(text);
   paperBackground(ctx);
 
@@ -756,14 +757,25 @@ function drawCardD(ctx: CanvasRenderingContext2D, text: string, qr: HTMLImageEle
     { label: "情", text: findBlock(blocks, "感情")?.hint ?? "" },
     { label: "業", text: findBlock(blocks, "工作方向")?.hint || findBlock(blocks, "事業")?.hint || "" },
     { label: "財", text: findBlock(blocks, "財運")?.hint ?? "" },
+    ...(full
+      ? [
+          { label: "健", text: findBlock(blocks, "健康")?.hint ?? "" },
+          { label: "家", text: findBlock(blocks, "家庭")?.hint ?? "" },
+        ]
+      : []),
   ].filter((r) => r.text);
-  drawSummaryRows(ctx, rows, 680);
-
-  drawLampPanel(ctx, "給我的一盞明燈", lampDirection(blocks), 1196, 400);
+  if (rows.length > 3) {
+    drawSummaryRows(ctx, rows, 650, 104);
+    const end = 650 + rows.length * 128;
+    drawLampPanel(ctx, "給我的一盞明燈", lampDirection(blocks), end + 18, 1610 - end - 18);
+  } else {
+    drawSummaryRows(ctx, rows, 680);
+    drawLampPanel(ctx, "給我的一盞明燈", lampDirection(blocks), 1196, 400);
+  }
   drawReportFooter(ctx, qr, "你的命盤藏著什麼？", "掃碼免費排盤・星語所");
 }
 
-function drawCardE(ctx: CanvasRenderingContext2D, text: string, year: number, qr: HTMLImageElement | null) {
+function drawCardE(ctx: CanvasRenderingContext2D, text: string, year: number, qr: HTMLImageElement | null, full = false) {
   const blocks = parseReport(text);
   paperBackground(ctx);
 
@@ -795,10 +807,22 @@ function drawCardE(ctx: CanvasRenderingContext2D, text: string, year: number, qr
     { label: "情", text: findBlock(blocks, "感情")?.hint ?? "" },
     { label: "業", text: findBlock(blocks, "事業")?.hint ?? "" },
     { label: "財", text: findBlock(blocks, "財運")?.hint ?? "" },
+    ...(full
+      ? [
+          { label: "健", text: findBlock(blocks, "健康")?.hint ?? "" },
+          { label: "家", text: findBlock(blocks, "家庭")?.hint ?? "" },
+        ]
+      : []),
   ].filter((r) => r.text);
-  drawSummaryRows(ctx, rows, 730);
-
-  drawLampPanel(ctx, "這一年的明燈", lampDirection(blocks), 1240, 356);
+  if (rows.length > 3) {
+    const rowH = rows.length > 4 ? 100 : 112;
+    drawSummaryRows(ctx, rows, 690, rowH);
+    const end = 690 + rows.length * (rowH + 24);
+    drawLampPanel(ctx, "這一年的明燈", lampDirection(blocks), end + 18, 1610 - end - 18);
+  } else {
+    drawSummaryRows(ctx, rows, 730);
+    drawLampPanel(ctx, "這一年的明燈", lampDirection(blocks), 1240, 356);
+  }
   drawReportFooter(ctx, qr, `你的 ${year} 會怎麼走？`, "掃碼免費排盤・星語所");
 }
 
@@ -821,6 +845,7 @@ export async function renderShareCard(
   profile: BirthProfile,
   style: ShareCardStyle,
   council?: CouncilSynthesis,
+  full = false,
 ): Promise<HTMLCanvasElement> {
   await ensureFonts();
   const qr = await loadQr();
@@ -830,8 +855,8 @@ export async function renderShareCard(
   const ctx = canvas.getContext("2d")!;
   const d = buildCardData(profile);
   if (style === "C" && council) drawCardC(ctx, council, qr);
-  else if (style === "D" && reports.deep) drawCardD(ctx, reports.deep, qr);
-  else if (style === "E" && reports.liunian) drawCardE(ctx, reports.liunian.text, reports.liunian.year, qr);
+  else if (style === "D" && reports.deep) drawCardD(ctx, reports.deep, qr, full);
+  else if (style === "E" && reports.liunian) drawCardE(ctx, reports.liunian.text, reports.liunian.year, qr, full);
   else if (style === "B") drawCardB(ctx, d);
   else drawCardA(ctx, d, qr);
   return canvas;
@@ -849,7 +874,9 @@ export function openShareCardModal(profile: BirthProfile, council?: CouncilSynth
   if (reports.liunian) styles.push({ key: "E", zh: "流年運勢", en: "Forecast" });
   styles.push({ key: "A", zh: "金框命盤", en: "Gold Frame" }, { key: "B", zh: "極簡大字", en: "Minimal" });
   let index = Math.max(0, styles.findIndex((x) => x.key === start));
-  const cache = new Map<ShareCardStyle, { canvas: HTMLCanvasElement; url: string }>();
+  const cache = new Map<string, { canvas: HTMLCanvasElement; url: string }>();
+  let full = false; // 顯示健康與家庭 (off by default: those are private)
+  const cacheKey = (key: ShareCardStyle) => (key === "D" || key === "E") && full ? `${key}+` : key;
 
   const overlay = document.createElement("div");
   overlay.className = "share-modal";
@@ -874,6 +901,10 @@ export function openShareCardModal(profile: BirthProfile, council?: CouncilSynth
         <div class="share-modal__loading" data-role="loading"><span class="zh">製作中…</span><span class="en">Creating…</span></div>
         <img class="share-modal__img" data-role="img" alt="分享卡預覽" />
       </div>
+      <label class="share-modal__toggle" data-role="full-wrap" hidden>
+        <input type="checkbox" data-role="full" />
+        <span class="zh">顯示健康與家庭</span><span class="en">Include health &amp; family</span>
+      </label>
       <p class="share-modal__hint"><span class="zh">左右滑動切換風格</span><span class="en">Swipe to switch styles</span></p>
       <div class="share-modal__actions">
         <button type="button" class="btn-primary" data-role="share"><span class="zh">分享到 IG／LINE</span><span class="en">Share</span></button>
@@ -889,20 +920,28 @@ export function openShareCardModal(profile: BirthProfile, council?: CouncilSynth
   const loading = overlay.querySelector('[data-role="loading"]') as HTMLElement;
   const note = overlay.querySelector('[data-role="note"]') as HTMLElement;
   const tabs = [...overlay.querySelectorAll<HTMLButtonElement>(".share-modal__tab")];
+  const fullWrap = overlay.querySelector('[data-role="full-wrap"]') as HTMLElement;
+  const fullBox = overlay.querySelector('[data-role="full"]') as HTMLInputElement;
+  fullBox.addEventListener("change", () => {
+    full = fullBox.checked;
+    void show(index);
+  });
 
   async function show(i: number) {
     index = (i + styles.length) % styles.length;
     tabs.forEach((t, ti) => t.classList.toggle("is-active", ti === index));
     note.textContent = "";
     const key = styles[index].key;
-    if (!cache.has(key)) {
+    fullWrap.hidden = key !== "D" && key !== "E";
+    const ck = cacheKey(key);
+    if (!cache.has(ck)) {
       loading.style.display = "flex";
       img.style.opacity = "0";
-      const canvas = await renderShareCard(profile, key, council);
-      cache.set(key, { canvas, url: canvas.toDataURL("image/png") });
+      const canvas = await renderShareCard(profile, key, council, full);
+      cache.set(ck, { canvas, url: canvas.toDataURL("image/png") });
     }
-    if (styles[index].key !== key) return;
-    img.src = cache.get(key)!.url;
+    if (cacheKey(styles[index].key) !== ck) return;
+    img.src = cache.get(ck)!.url;
     img.style.opacity = "1";
     loading.style.display = "none";
   }
@@ -939,7 +978,7 @@ export function openShareCardModal(profile: BirthProfile, council?: CouncilSynth
   const fileName = () => `starself-card-${styles[index].key}.png`;
 
   overlay.querySelector('[data-role="share"]')!.addEventListener("click", async () => {
-    const entry = cache.get(styles[index].key);
+    const entry = cache.get(cacheKey(styles[index].key));
     if (!entry) return;
     const blob = await canvasToBlob(entry.canvas);
     if (!blob) return;
@@ -956,7 +995,7 @@ export function openShareCardModal(profile: BirthProfile, council?: CouncilSynth
   });
 
   overlay.querySelector('[data-role="save"]')!.addEventListener("click", () => {
-    const entry = cache.get(styles[index].key);
+    const entry = cache.get(cacheKey(styles[index].key));
     if (!entry) return;
     const a = document.createElement("a");
     a.href = entry.url;

@@ -500,7 +500,7 @@ function reportParts(kind: string, p: any, year: number) {
     system: `你是付費命理平台「星語所」的資深命理師，正在為客戶撰寫【${year} 流年運勢・逐月解析】。${REPORT_RULES} 依據要說明流年與本命的互動（流年十神、與本命四柱的刑沖合害、流年命宮、流年四化落宮），資料不足的月份就簡短一般性提醒，不要硬掰。`,
     parts: [
       (_prev: string[]) =>
-        `客戶命盤（已由排盤程式算好，以此為準，不要重算）：\n${chart}\n\n${facts}\n\n請寫前半部，標題用【】，約 450～550 字：\n【${year} ${gz}年總論｜重點摘要】（80～120 字，這一年的主旋律與依據）\n【感情｜重點摘要】【事業｜重點摘要】【財運｜重點摘要】【健康｜重點摘要】（各 60～90 字，現況：${statusLabel(p)}）`,
+        `客戶命盤（已由排盤程式算好，以此為準，不要重算）：\n${chart}\n\n${facts}\n\n請寫前半部，標題用【】，約 520～620 字：\n【${year} ${gz}年總論｜重點摘要】（80～120 字，這一年的主旋律與依據）\n【感情｜重點摘要】【事業｜重點摘要】【財運｜重點摘要】【健康｜重點摘要】【家庭｜重點摘要】（家庭談與家人、長輩的互動，以及居家與照顧上的變動；各 60～90 字，現況：${statusLabel(p)}）`,
       (prev: string[]) =>
         `客戶命盤：\n${chart}\n\n${facts}\n\n前半部已寫好如下（判斷要一致，不要重複）：\n${prev[0]}\n\n請接著寫後半部，標題用【】：\n【逐月重點】12 個月，依上面流月清單的順序，每月一行，格式：「寅月（國曆約 2/4–3/5）：重點一句＋提醒一句」，每月 45 字內\n【全年三個關鍵提醒】（條列 3 點）\n【這一年的明燈】（這是報告的收尾，給可能正在迷茫、身心疲累的人一個方向感。剛好三行，每行開頭照寫：\n方向：一句話把整份分析收斂成一個方向，40 字內，要點出命盤依據\n第一步：這一年開始時就能做的，很小、具體、沒力氣的人也做得到的一件事，35 字內\n想對你說：從他命盤裡的優點出發，溫暖真誠地鼓勵他，60～90 字；不說教、不打包票、不用「一定會」，也不要空泛的心靈雞湯）`,
     ],
@@ -531,7 +531,7 @@ async function handleReport(env: Env, no: string, kind: string, body: { profile?
   if (!order.profile) return json(env, { status: "failed", error: "missing_profile" }, 409);
   const year = order.year ?? liunianYear(new Date(order.paidAt ?? order.createdAt));
 
-  const key = `report:v3:${no}:${kind}`; // bump when the report format changes
+  const key = `report:${kind === "liunian" ? "v4" : "v3"}:${no}:${kind}`; // bump when the report format changes
   const rec = ((await env.ORDERS.get(key, "json")) as ReportRecord | null) ?? { parts: [] };
   const spec = reportParts(kind, order.profile, year);
   const done = () => json(env, { status: "done", text: rec.parts.join("\n\n"), year });

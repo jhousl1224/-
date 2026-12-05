@@ -1196,3 +1196,22 @@
   color: var(--ink-soft) !important;
   text-align: center;
 }
+
+.share-modal__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.share-modal__toggle[hidden] {
+  display: none;
+}
+
+.share-modal__toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold-text);
+}

@@ -132,7 +132,7 @@ async function run(box: HTMLElement, kind: ReportKind, profile: BirthProfile, or
       <p class="ai-report__eyebrow"><span class="zh">${esc(title)}</span><span class="en">${copy.titleEn}</span></p>
       <div class="ai-report__body">${formatReport(text)}</div>
       <button type="button" class="share-card-btn" data-role="card"><span class="zh">產生我的${kind === "deep" ? "深度報告" : "流年運勢"}分享卡</span><span class="en">Create my share card</span></button>
-      <p class="council__note"><span class="zh">分享卡只會放重點摘要，不含健康、家庭等私人內容。</span><span class="en">Share cards show only the highlights.</span></p>
+      <p class="council__note"><span class="zh">分享卡預設只放重點摘要；健康與家庭要自己勾選才會顯示。</span><span class="en">Share cards show only the highlights.</span></p>
       <p class="council__note"><span class="zh">本報告由 AI 依你的命盤專屬撰寫，僅供參考，人生仍由你的選擇決定。</span><span class="en">Written by AI for your chart — for reflection, not prediction.</span></p>
     `;
     rememberReportForShare(kind, text, year);
