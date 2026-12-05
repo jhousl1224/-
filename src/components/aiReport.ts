@@ -15,10 +15,33 @@ function formatReport(text: string) {
       const m = block.match(/^【([^】]{1,50})】\s*([\s\S]*)$/);
       if (!m) return `<p>${block.replace(/\n+/g, "<br>")}</p>`;
       const [title, hint] = m[1].split(/[｜|]/).map((x) => x.trim());
+      if (title.includes("明燈")) return lampCard(title, m[2]);
       const body = m[2].trim().replace(/\n+/g, "<br>");
       return `<section class="ai-report__block"><h3 class="ai-report__h">${title}${hint ? `<span class="ai-report__hint">${hint}</span>` : ""}</h3>${body ? `<p>${body}</p>` : ""}</section>`;
     })
     .join("");
+}
+
+const LAMP_LABELS: [RegExp, string][] = [
+  [/^方向[:：]/, "你現在最該走的方向"],
+  [/^第一步[:：]/, "可以踏出的第一步"],
+  [/^想對你說[:：]/, "想對你說的話"],
+];
+
+/** The closing "一盞明燈" card: one direction, one small first step, a few warm words. Input is already escaped. */
+function lampCard(title: string, body: string) {
+  const rows = body
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const hit = LAMP_LABELS.find(([re]) => re.test(line));
+      return hit
+        ? `<p class="ai-lamp__label">${hit[1]}</p><p class="ai-lamp__text">${line.replace(hit[0], "").trim()}</p>`
+        : `<p class="ai-lamp__text">${line}</p>`;
+    })
+    .join("");
+  return `<section class="ai-lamp"><h3 class="ai-lamp__title">🪔 ${title}</h3>${rows}<p class="ai-lamp__care">如果你最近真的覺得很累，也可以找信任的人聊聊。你不需要一個人扛著。</p></section>`;
 }
 
 const COPY: Record<ReportKind, { title: string; titleEn: string; wait: string[] }> = {

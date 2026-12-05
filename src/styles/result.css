@@ -1147,3 +1147,48 @@
   letter-spacing: 0.02em;
   color: var(--terracotta);
 }
+
+/* closing "一盞明燈" card */
+.ai-lamp {
+  margin-top: 0.4rem;
+  padding: 1.3rem 1.2rem 1.1rem;
+  border-radius: var(--radius-card);
+  background: linear-gradient(160deg, #fdf6e6 0%, var(--sand) 100%);
+  border: 1px solid var(--gold);
+  box-shadow: 0 6px 24px rgba(201, 165, 92, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ai-lamp__title {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--gold-text);
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.ai-lamp__label {
+  margin: 0.7rem 0 0 !important;
+  font-size: 0.8rem !important;
+  letter-spacing: 0.12em;
+  color: var(--terracotta) !important;
+}
+
+.ai-lamp__text {
+  margin: 0 !important;
+  font-size: 1rem !important;
+  line-height: 1.85;
+  color: var(--ink);
+}
+
+.ai-lamp__care {
+  margin: 1rem 0 0 !important;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--line);
+  font-size: 0.8rem !important;
+  color: var(--ink-soft) !important;
+  text-align: center;
+}
