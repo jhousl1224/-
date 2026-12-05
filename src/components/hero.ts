@@ -1,4 +1,5 @@
 import { createGuide } from "./guide";
+import { liunianYear, PRICE } from "../lib/pricing";
 
 export function mountHero(root: HTMLElement, onStart: () => void) {
   const section = document.createElement("section");
@@ -43,30 +44,26 @@ export function mountHero(root: HTMLElement, onStart: () => void) {
           <span>
             <span class="hero__pricing-badge"><span class="zh">最划算・上市優惠</span><span class="en">Best Value · Launch offer</span></span>
             <span><span class="zh">⭐ 尊榮全解鎖</span><span class="en">⭐ Premium — everything</span></span>
-            <span class="hero__pricing-note"><span class="zh">議會＋深度報告＋兩年流年</span><span class="en">Council + in-depth reading + both forecasts</span></span>
+            <span class="hero__pricing-note"><span class="zh">議會＋深度報告＋流年運勢</span><span class="en">Council + in-depth reading + forecast</span></span>
           </span>
           <span class="hero__pricing-amount">
-            <span class="hero__pricing-strike">NT$486</span>
-            NT$299
+            <span class="hero__pricing-strike">NT$${PRICE.separateTotal}</span>
+            NT$${PRICE.premium}
           </span>
         </div>
         <div class="hero__pricing-item">
           <span><span class="zh">命理議會解盤</span><span class="en">The Reading Council</span></span>
-          <span class="hero__pricing-amount">NT$199</span>
+          <span class="hero__pricing-amount">NT$${PRICE.council}</span>
         </div>
         <div class="hero__pricing-item">
           <span><span class="zh">深度報告解讀</span><span class="en">In-depth Reading</span></span>
-          <span class="hero__pricing-amount">NT$149</span>
+          <span class="hero__pricing-amount">NT$${PRICE.deep}</span>
         </div>
         <div class="hero__pricing-item">
-          <span><span class="zh">今年流年解析</span><span class="en">This Year's Forecast</span></span>
-          <span class="hero__pricing-amount">NT$69</span>
+          <span><span class="zh">${liunianYear()} 流年運勢・逐月解析</span><span class="en">${liunianYear()} Forecast, month by month</span></span>
+          <span class="hero__pricing-amount">NT$${PRICE.liunian}</span>
         </div>
-        <div class="hero__pricing-item">
-          <span><span class="zh">明年流年解析</span><span class="en">Next Year's Forecast</span></span>
-          <span class="hero__pricing-amount">NT$69</span>
-        </div>
-        <p class="hero__pricing-fine"><span class="zh">NT$486 為各項單買合計；上市優惠至 2027/1/31，之後尊榮全解鎖為 NT$399。</span><span class="en">NT$486 = all items bought separately. Launch price until 2027/1/31, then NT$399.</span></p>
+        <p class="hero__pricing-fine"><span class="zh">每份報告都由 AI 依你的命盤專屬撰寫。NT$${PRICE.separateTotal} 為三項單買合計；上市優惠至 2027/1/31，之後尊榮全解鎖為 NT$${PRICE.premiumRegular}。</span><span class="en">Every report is written by AI for your own chart. NT$${PRICE.separateTotal} = all three bought separately. Launch price until 2027/1/31, then NT$${PRICE.premiumRegular}.</span></p>
       </div>
     `,
   );

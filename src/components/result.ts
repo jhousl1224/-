@@ -2,6 +2,9 @@ import { buildEmblemSvg, createGuide } from "./guide";
 import { mountCardStack, type CardSpec } from "./cards";
 import { openShareCardModal } from "./shareCard";
 import { mountCouncilOffer } from "./council";
+import { mountAiReport } from "./aiReport";
+import { paymentsEnabled } from "./payments";
+import { liunianYear, PRICE } from "../lib/pricing";
 import type { AnalysisResult } from "../lib/analysis";
 import { ZIWEI_STAR_EN_NAME } from "../lib/analysisData";
 import { WESTERN_BADGE, WUXING_BADGE, ZIWEI_NO_STAR_BADGE, ZIWEI_STAR_BADGE, ZODIAC_BADGE } from "../lib/icons";
@@ -251,7 +254,7 @@ export function mountResult(root: HTMLElement) {
         <p class="deep-offer__title"><span class="zh">🔓 深度報告解讀</span><span class="en">🔓 In-depth reading</span></p>
         <p class="deep-offer__desc"><span class="zh">感情・事業・財運・健康＋現況分析</span><span class="en">Love, career, money, health + where you are now</span></p>
       </div>
-      <button type="button" class="deep-offer__btn" data-role="unlock-all-btn">NT$149</button>
+      <button type="button" class="deep-offer__btn" data-role="unlock-all-btn">NT$${PRICE.deep}</button>
     `;
     content.appendChild(bundleOffer);
 
@@ -278,6 +281,14 @@ export function mountResult(root: HTMLElement) {
     teaserStack.className = "teaser-stack";
     teaserStack.dataset.lockZone = "base";
     content.appendChild(teaserStack);
+
+    // paid: the AI-written report replaces the template previews (deep report covers 現況分析 too)
+    const deepReport = mountAiReport(content, "deep", profile, () => {
+      teaserHeading.innerHTML = `${buildHeadingEmblem()}<h2 class="zh">深度報告解讀</h2><h2 class="en">Your In-depth Reading</h2>`;
+      [cta, teaserStack, statusHeading, statusCta, statusStack, statusDivider].forEach((el) => el.remove());
+      bundleOffer.style.display = "none";
+    });
+    content.insertBefore(deepReport, cta);
 
     const teaserDivider = document.createElement("div");
     teaserDivider.className = "result-divider";
@@ -345,8 +356,8 @@ export function mountResult(root: HTMLElement) {
         statusCta.innerHTML = `<span class="zh">🎉 現階段狀況分析已解鎖！</span><span class="en">🎉 Unlocked — your current-stage advice is ready.</span>`;
         window.dispatchEvent(new CustomEvent("starself:unlocked"));
       } else {
-        cta.innerHTML = `<span class="zh">以下內容包含在「深度報告解讀」NT$149 🔒</span><span class="en">🔒 Included in the in-depth reading, NT$149.</span>`;
-        statusCta.innerHTML = `<span class="zh">感情與職場現況分析，同一次解鎖即可看到 🔒</span><span class="en">🔒 Included in the same NT$149 unlock above.</span>`;
+        cta.innerHTML = `<span class="zh">以下是免費預覽，完整內容由 AI 依你的命盤專屬撰寫，包含在「深度報告解讀」NT$${PRICE.deep} 🔒</span><span class="en">🔒 Free preview — the full reading is written by AI for your chart, NT$${PRICE.deep}.</span>`;
+        statusCta.innerHTML = `<span class="zh">感情與職場現況分析，同一次解鎖即可看到 🔒</span><span class="en">🔒 Included in the same NT$${PRICE.deep} unlock above.</span>`;
         [teaserStack, statusStack].forEach((stack) => {
           stack.querySelectorAll<HTMLButtonElement>('[data-role="teaser-unlock-btn"]').forEach((btn) => {
             btn.addEventListener("click", () => window.dispatchEvent(new CustomEvent("starself:unlock-request")));
@@ -357,6 +368,8 @@ export function mountResult(root: HTMLElement) {
 
     function unlock() {
       if (unlocked) return;
+      // with payments on, the paid content is the AI report (shown by the report grant), never the template text
+      if (paymentsEnabled()) return;
       unlocked = true;
       renderTeasers();
       updateBundleOfferVisibility();
@@ -370,81 +383,13 @@ export function mountResult(root: HTMLElement) {
     window.addEventListener("starself:unlock-grant:all", unlock);
     renderTeasers();
 
-    const currentYear = new Date().getFullYear();
-    const [thisYear] = buildLiunianYears(profile.bazi.dayMaster, currentYear, 1);
-    const [nextYear] = buildLiunianYears(profile.bazi.dayMaster, currentYear + 1, 1);
+    const [nextYear] = buildLiunianYears(profile.bazi.dayMaster, liunianYear(), 1);
 
-    // --- Tier 2: this year's liunian, as one whole-year reading ---
-
-    const thisYearHeading = document.createElement("div");
-    thisYearHeading.dataset.lockZone = "thisyear";
-    thisYearHeading.innerHTML = `${buildHeadingEmblem()}<h2 class="zh">今年流年</h2><h2 class="en">This Year's Forecast</h2>`;
-    content.appendChild(thisYearHeading);
-
-    const thisYearCta = document.createElement("p");
-    thisYearCta.className = "result-cta";
-    content.appendChild(thisYearCta);
-
-    const thisYearMeta = document.createElement("div");
-    thisYearMeta.className = "liunian-year-meta";
-    thisYearMeta.innerHTML = `
-      <p class="zh">${thisYear.year}年（${thisYear.ganZhi}年）・${LIUNIAN_CATEGORY_INFO[thisYear.category].labelZh}：${LIUNIAN_CATEGORY_INFO[thisYear.category].themeZh}</p>
-      <p class="en">${thisYear.year} (${thisYear.ganZhi}) · ${LIUNIAN_CATEGORY_INFO[thisYear.category].labelEn}: ${LIUNIAN_CATEGORY_INFO[thisYear.category].themeEn}</p>
-    `;
-    content.appendChild(thisYearMeta);
-
-    const thisYearCards = document.createElement("div");
-    thisYearCards.className = "teaser-stack";
-    thisYearCards.dataset.lockZone = "thisyear";
-    content.appendChild(thisYearCards);
-
-    const thisYearDivider = document.createElement("div");
-    thisYearDivider.className = "result-divider";
-    thisYearDivider.dataset.lockZone = "thisyear";
-    content.appendChild(thisYearDivider);
-
-    let thisYearUnlocked = false;
-
-    function renderThisYearCards() {
-      thisYearCards.innerHTML = LIUNIAN_TOPICS.map((topic) =>
-        buildTeaserCard(
-          topic.labelZh,
-          topic.labelEn,
-          personalizeLiunianTeaser(topic.data[thisYear.category], profile, topic.actionKey),
-          thisYearUnlocked,
-        ),
-      ).join("");
-
-      if (thisYearUnlocked) {
-        thisYearCta.innerHTML = `<span class="zh">🎉 今年的流年運勢已解鎖！</span><span class="en">🎉 Unlocked — this year's forecast is all yours.</span>`;
-      } else {
-        thisYearCta.innerHTML = `<span class="zh">今年的完整流年解析，付費解鎖 NT$69 🔒</span><span class="en">🔒 Unlock this year's full forecast for NT$69.</span>`;
-        thisYearCards.querySelectorAll<HTMLButtonElement>('[data-role="teaser-unlock-btn"]').forEach((btn) => {
-          btn.addEventListener("click", () => window.dispatchEvent(new CustomEvent("starself:unlock-request:thisyear")));
-        });
-      }
-    }
-
-    function unlockThisYear() {
-      if (thisYearUnlocked) return;
-      thisYearUnlocked = true;
-      renderThisYearCards();
-      updateBundleOfferVisibility();
-      guide.say(
-        "今年的流年運勢解鎖囉，感情、事業、財運、健康都幫你看好了！",
-        "This year's forecast is unlocked — love, career, money, and health, all mapped out for you!",
-      );
-    }
-
-    window.addEventListener("starself:unlock-grant:thisyear", unlockThisYear);
-    window.addEventListener("starself:unlock-grant:all", unlockThisYear);
-    renderThisYearCards();
-
-    // --- Tier 3: next year's liunian, as one whole-year reading ---
+    // --- 流年運勢 (the coming year; written by AI once paid) ---
 
     const nextYearHeading = document.createElement("div");
     nextYearHeading.dataset.lockZone = "nextyear";
-    nextYearHeading.innerHTML = `${buildHeadingEmblem()}<h2 class="zh">明年流年</h2><h2 class="en">Next Year's Forecast</h2>`;
+    nextYearHeading.innerHTML = `${buildHeadingEmblem()}<h2 class="zh">${nextYear.year} 流年運勢</h2><h2 class="en">Your ${nextYear.year} Forecast</h2>`;
     content.appendChild(nextYearHeading);
 
     const nextYearCta = document.createElement("p");
@@ -464,6 +409,11 @@ export function mountResult(root: HTMLElement) {
     nextYearCards.dataset.lockZone = "nextyear";
     content.appendChild(nextYearCards);
 
+    const liunianReport = mountAiReport(content, "liunian", profile, () => {
+      [nextYearCta, nextYearCards].forEach((el) => el.remove());
+    });
+    content.insertBefore(liunianReport, nextYearCards);
+
     const nextYearDivider = document.createElement("div");
     nextYearDivider.className = "result-divider";
     nextYearDivider.dataset.lockZone = "nextyear";
@@ -482,9 +432,9 @@ export function mountResult(root: HTMLElement) {
       ).join("");
 
       if (nextYearUnlocked) {
-        nextYearCta.innerHTML = `<span class="zh">🎉 明年的流年運勢已解鎖！</span><span class="en">🎉 Unlocked — next year's forecast is all yours.</span>`;
+        nextYearCta.innerHTML = `<span class="zh">🎉 流年運勢已解鎖！</span><span class="en">🎉 Unlocked — your forecast is all yours.</span>`;
       } else {
-        nextYearCta.innerHTML = `<span class="zh">明年的完整流年解析，付費解鎖 NT$69 🔒</span><span class="en">🔒 Unlock next year's full forecast for NT$69.</span>`;
+        nextYearCta.innerHTML = `<span class="zh">以下是免費預覽。完整的「${nextYear.year} 流年運勢・逐月解析」由 AI 依你的命盤專屬撰寫，含全年總論與十二個月重點，NT$${PRICE.liunian} 🔒</span><span class="en">🔒 Free preview — the full ${nextYear.year} forecast, month by month, is written by AI for your chart. NT$${PRICE.liunian}.</span>`;
         nextYearCards.querySelectorAll<HTMLButtonElement>('[data-role="teaser-unlock-btn"]').forEach((btn) => {
           btn.addEventListener("click", () => window.dispatchEvent(new CustomEvent("starself:unlock-request:nextyear")));
         });
@@ -493,17 +443,18 @@ export function mountResult(root: HTMLElement) {
 
     function unlockNextYear() {
       if (nextYearUnlocked) return;
+      if (paymentsEnabled()) return; // the AI report is shown by the report grant instead
       nextYearUnlocked = true;
       renderNextYearCards();
       updateBundleOfferVisibility();
       guide.say(
-        "明年的流年運勢也解鎖囉，提早幫你看好方向！",
-        "Next year's forecast is unlocked too — a head start on what's coming!",
+        "流年運勢也解鎖囉，提早幫你看好方向！",
+        "Your forecast is unlocked too — a head start on what's coming!",
       );
     }
 
     function updateBundleOfferVisibility() {
-      if (unlocked && thisYearUnlocked && nextYearUnlocked) {
+      if (unlocked && nextYearUnlocked) {
         bundleOffer.style.display = "none";
       }
     }

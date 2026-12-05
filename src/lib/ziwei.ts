@@ -16,6 +16,11 @@ export function calcZiwei(input: BirthInput): ZiweiResult {
     heavenlyStem: palace.heavenlyStem,
     earthlyBranch: palace.earthlyBranch,
     majorStars: palace.majorStars.map((s) => s.name),
+    // 輔星與生年四化，給 AI 報告用（例如「文昌化忌」）
+    minorStars: (palace.minorStars ?? []).map((s) => s.name),
+    mutagens: [...palace.majorStars, ...(palace.minorStars ?? [])]
+      .filter((s) => s.mutagen)
+      .map((s) => `${s.name}化${s.mutagen}`),
     isSoulPalace: palace.earthlyBranch === astrolabe.earthlyBranchOfSoulPalace,
     isBodyPalace: palace.isBodyPalace,
   }));

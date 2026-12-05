@@ -5,9 +5,7 @@ export type Product = "base" | "thisyear" | "nextyear" | "all" | "council" | "pr
 
 const REQUEST_EVENTS: Record<string, Product> = {
   "starself:unlock-request": "base",
-  "starself:unlock-request:thisyear": "thisyear",
   "starself:unlock-request:nextyear": "nextyear",
-  "starself:unlock-request:all": "all",
   "starself:council-request": "council",
   "starself:premium-request": "premium",
 };
@@ -22,9 +20,19 @@ const GRANT_EVENTS: Record<Exclude<Product, "council" | "premium">, string> = {
 const PURCHASES_KEY = "starself:purchases";
 const PENDING_KEY = "starself:pending";
 
+type ReportKind = "deep" | "liunian";
+
 interface Purchases {
-  [chartKey: string]: { products: Product[]; councilOrders: string[] };
+  [chartKey: string]: { products: Product[]; councilOrders: string[]; reportOrders?: Partial<Record<ReportKind, string>> };
 }
+
+/** Which AI reports each product includes. */
+const REPORTS_OF: Partial<Record<Product, ReportKind[]>> = {
+  base: ["deep"],
+  nextyear: ["liunian"],
+  all: ["deep", "liunian"],
+  premium: ["deep", "liunian"],
+};
 
 interface Pending {
   orderNo: string;
@@ -83,6 +91,16 @@ function recordPurchase(input: BirthInput, product: Product, orderNo: string) {
   }
   const report = product === "premium" ? "all" : product === "council" ? null : product;
   if (report && !entry.products.includes(report)) entry.products.push(report);
+  if (orderNo) {
+    for (const kind of REPORTS_OF[product] ?? []) (entry.reportOrders ??= {})[kind] = orderNo;
+  }
+  writeJson(PURCHASES_KEY, all);
+}
+
+function recordReportOrder(input: BirthInput, kind: ReportKind, orderNo: string) {
+  const all = readJson<Purchases>(PURCHASES_KEY, {});
+  const entry = (all[chartKey(input)] ??= { products: [], councilOrders: [] });
+  (entry.reportOrders ??= {})[kind] = orderNo;
   writeJson(PURCHASES_KEY, all);
 }
 
@@ -119,7 +137,7 @@ async function startCheckout(product: Product) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         product,
-        profile: product === "council" || product === "premium" ? current.profile : undefined,
+        profile: current.profile, // every report is written by AI from this chart
         chart: await chartHash(current.input),
       }),
     });
@@ -164,9 +182,16 @@ export async function applyPurchases() {
       if (hash) {
         const res = await fetch(`${API_BASE}/api/purchases/${hash}`);
         if (res.ok) {
-          const data = (await res.json()) as { products: Product[]; councilOrders: string[] };
+          const data = (await res.json()) as {
+            products: Product[];
+            councilOrders: string[];
+            reportOrders?: Partial<Record<ReportKind, string | null>>;
+          };
           data.products.forEach((p) => recordPurchase(input, p, ""));
           data.councilOrders.forEach((no) => recordPurchase(input, "council", no));
+          for (const [kind, no] of Object.entries(data.reportOrders ?? {})) {
+            if (no) recordReportOrder(input, kind as ReportKind, no);
+          }
         }
       }
     } catch {
@@ -181,6 +206,9 @@ export async function applyPurchases() {
   entry.councilOrders.forEach((orderNo) =>
     window.dispatchEvent(new CustomEvent("starself:council-grant", { detail: { orderNo } })),
   );
+  for (const [kind, orderNo] of Object.entries(entry.reportOrders ?? {})) {
+    if (orderNo) window.dispatchEvent(new CustomEvent("starself:report-grant", { detail: { kind, orderNo } }));
+  }
 }
 
 export function setCurrentChart(input: BirthInput, profile: BirthProfile) {

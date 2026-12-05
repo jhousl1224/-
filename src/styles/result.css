@@ -1075,3 +1075,66 @@
   font-size: 0.95rem;
   font-family: inherit;
 }
+
+/* ---------- AI 深度報告解讀 / 流年運勢 ---------- */
+
+.ai-report {
+  width: 100%;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.ai-report[hidden] {
+  display: none;
+}
+
+.ai-report__eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  color: var(--terracotta);
+}
+
+.ai-report__eyebrow .en {
+  display: none;
+}
+
+:root[data-lang="en"] .ai-report__eyebrow .en {
+  display: inline;
+}
+
+.ai-report__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.ai-report__block {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.ai-report__block:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.ai-report__h {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--gold-text);
+  margin: 0 0 0.4rem;
+  letter-spacing: 0.06em;
+}
+
+.ai-report__body p {
+  font-size: 0.95rem;
+  line-height: 1.85;
+  color: var(--ink);
+  margin: 0;
+}

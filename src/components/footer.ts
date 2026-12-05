@@ -1,3 +1,5 @@
+import { liunianYear, PRICE } from "../lib/pricing";
+
 /** Site footer: contact email + purchase terms (required by 綠界 merchant review). */
 export const CONTACT_EMAIL = "starself1224@gmail.com";
 
@@ -16,13 +18,12 @@ export function mountFooter(app: HTMLElement) {
       <div class="site-footer__body">
         <h3>商品內容與價格</h3>
         <ul>
-          <li>尊榮全解鎖（命理議會＋深度報告解讀＋今明兩年流年）：NT$299（上市優惠至 2027/1/31，之後為 NT$399）</li>
-          <li>命理議會解盤（三位 AI 命理師解盤、互評與主席整合報告，附專屬分享卡）：NT$199</li>
-          <li>深度報告解讀（感情、事業、財運、健康與現況分析）：NT$149</li>
-          <li>今年流年解析：NT$69</li>
-          <li>明年流年解析：NT$69</li>
+          <li>尊榮全解鎖（命理議會＋深度報告解讀＋流年運勢）：NT$${PRICE.premium}（上市優惠至 2027/1/31，之後為 NT$${PRICE.premiumRegular}）</li>
+          <li>命理議會解盤（三位 AI 命理師解盤、互評與主席整合報告，附專屬分享卡）：NT$${PRICE.council}</li>
+          <li>深度報告解讀（感情、事業、財運、健康、家庭與現況分析，附三個行動建議）：NT$${PRICE.deep}</li>
+          <li>${liunianYear()} 流年運勢・逐月解析（全年總論、四大面向與十二個月重點）：NT$${PRICE.liunian}</li>
         </ul>
-        <p>以上皆為線上數位內容，付款完成後立即在本網頁顯示，不另寄送實體商品。輸入相同生辰資料，可在任何裝置重新開啟已購買的內容。</p>
+        <p>每份報告都由 AI 依你輸入的生辰命盤專屬撰寫，不是共用範本，因此每個人的內容都不同。以上皆為線上數位內容，付款完成後立即在本網頁顯示，不另寄送實體商品。輸入相同生辰資料，可在任何裝置重新開啟已購買的內容。</p>
 
         <h3>付款方式</h3>
         <p>透過綠界科技（ECPay）信用卡付款，本站不會取得或儲存你的信用卡資料。</p>

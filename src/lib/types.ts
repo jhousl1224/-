@@ -33,6 +33,8 @@ export interface ZiweiPalaceInfo {
   heavenlyStem: string;
   earthlyBranch: string;
   majorStars: string[];
+  minorStars?: string[];
+  mutagens?: string[];
   isSoulPalace: boolean;
   isBodyPalace: boolean;
 }

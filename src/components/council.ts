@@ -3,8 +3,10 @@ import type { BirthProfile } from "../lib/types";
 import { paymentsEnabled } from "./payments";
 import { openShareCardModal, type CouncilSynthesis } from "./shareCard";
 
-export const COUNCIL_PRICE = 199;
-export const PREMIUM_PRICE = 299;
+import { PRICE } from "../lib/pricing";
+
+export const COUNCIL_PRICE = PRICE.council;
+export const PREMIUM_PRICE = PRICE.premium;
 
 interface CouncilResult {
   synthesis: CouncilSynthesis;
@@ -47,7 +49,7 @@ export function mountCouncilOffer(content: HTMLElement, profile: BirthProfile) {
       <button type="button" class="btn-primary council__buy" data-role="buy-premium">
         <span class="zh">⭐ 尊榮全解鎖 NT$${PREMIUM_PRICE}</span><span class="en">⭐ Premium — everything · NT$${PREMIUM_PRICE}</span>
       </button>
-      <p class="council__premium-desc"><span class="zh">命理議會＋深度報告解讀＋今明兩年流年（單買合計 NT$486）</span><span class="en">Council + in-depth reading + both forecasts (NT$486 separately)</span></p>
+      <p class="council__premium-desc"><span class="zh">命理議會＋深度報告解讀＋流年運勢（單買合計 NT$${PRICE.separateTotal}）</span><span class="en">Council + in-depth reading + forecast (NT$${PRICE.separateTotal} separately)</span></p>
     </div>
     <button type="button" class="council__single" data-role="buy-council">
       <span class="zh">只要命理議會 NT$${COUNCIL_PRICE}</span><span class="en">Council only · NT$${COUNCIL_PRICE}</span>

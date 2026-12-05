@@ -65,14 +65,25 @@
 - 綠界審核要求銷售頁顯示「與綠界賣家資料相同」的 email：目前為 starself1224@gmail.com。綠界登記的 email 若改了，這裡要同步改。
 - 頁尾含商品價格、付款方式、退款說明、隱私、內容聲明；價格改動時要和 `worker/src/index.ts` 的 `PRODUCTS` 一起改。
 
-## 定價（2026-12 起）
+## 定價（2026-12-05 起）
 
 | 項目 | 價格 | product key |
 |---|---|---|
-| 尊榮全解鎖（議會＋深度報告解讀＋兩年流年） | NT$299 上市優惠 → **2027/2/1 起 NT$399** | `premium` |
+| 尊榮全解鎖（議會＋深度報告解讀＋流年運勢） | NT$299 上市優惠 → **2027/2/1 起 NT$399** | `premium` |
 | 命理議會解盤 | NT$199 | `council` |
-| 深度報告解讀 | NT$149 | `base` |
-| 今年／明年流年 | 各 NT$69 | `thisyear` / `nextyear` |
+| 深度報告解讀（AI 專屬撰寫） | NT$199 | `base` |
+| 流年運勢・逐月解析（AI 專屬撰寫） | NT$199 | `nextyear` |
 
-- 舊的「全部解鎖 NT$249」（`all`）已下架，後端保留只為了相容舊訂單。
-- 網頁上已公告上市優惠至 2027/1/31，之後要真的改成 NT$399：改 `worker/src/index.ts` 的 `PRODUCTS.premium`、`src/components/council.ts` 的 `PREMIUM_PRICE`、`hero.ts`、`result.ts`、`footer.ts` 的文字。
+- 單買合計 NT$597（`src/lib/pricing.ts` 的 `PRICE.separateTotal`）。
+- 前端價格集中在 `src/lib/pricing.ts`；實際收費以 `worker/src/index.ts` 的 `PRODUCTS` 為準，兩邊要一起改。
+- 2027/2/1 改尊榮為 NT$399：改 `PRODUCTS.premium.amount` 和 `PRICE.premium`，並把首頁/議會區塊的「上市優惠」字樣拿掉。
+- 已下架：今年流年 `thisyear`（NT$69）、全部解鎖 `all`（NT$249）。後端保留只為相容舊訂單，結帳會拒絕。
+- 流年年份規則：10～12 月買的是隔年，1～9 月買的是當年（`liunianYear()`，前後端相同）；年份在結帳時存進訂單。
+
+## AI 付費報告（不使用共用範本）
+
+- 付費內容一律由 AI 依每個人的命盤撰寫，避免兩個人買到一樣的文字。免費預覽仍用範本。
+- 端點 `POST /api/report/:orderNo/deep|liunian`，每次請求寫一段（共兩段），寫好存在 KV `report:<order>:<kind>`，之後再開不再呼叫 AI。
+- 流年的干支、十神、流年命宮、流年四化落宮、流月干支都由程式算好放進提示，不讓 AI 自己推算。
+- 命盤資料含輔星與生年四化（`ziwei.ts` 的 `minorStars` / `mutagens`）。
+- 每份成本約 NT$1–2（Sonnet）。

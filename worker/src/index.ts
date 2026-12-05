@@ -20,9 +20,10 @@ export interface Env {
 // ---------- products (prices are decided here, never by the browser) ----------
 
 const PRODUCTS: Record<string, { amount: number; name: string }> = {
-  base: { amount: 149, name: "星語所深度報告解讀" },
+  base: { amount: 199, name: "星語所深度報告解讀" },
+  nextyear: { amount: 199, name: "星語所流年運勢逐月解析" },
+  // retired products: kept only so old orders still resolve
   thisyear: { amount: 69, name: "星語所今年流年解析" },
-  nextyear: { amount: 69, name: "星語所明年流年解析" },
   all: { amount: 249, name: "星語所全部解鎖組合" },
   council: { amount: 199, name: "星語所命理議會解盤" },
   // 上市優惠 NT$299 (planned to return to NT$399 after 2027-01-31 — see DESIGN.md)
@@ -31,6 +32,22 @@ const PRODUCTS: Record<string, { amount: number; name: string }> = {
 
 /** Products that include a 命理議會 run. */
 const HAS_COUNCIL = new Set(["council", "premium"]);
+
+/** Which products unlock each AI-written report. */
+const REPORT_GRANTS: Record<string, Set<string>> = {
+  deep: new Set(["base", "all", "premium"]),
+  liunian: new Set(["nextyear", "all", "premium"]),
+};
+/** Products that can still be bought (retired ones are refused at checkout). */
+const ON_SALE = new Set(["base", "nextyear", "council", "premium"]);
+/** Every product on sale is written by AI from the customer's chart, so the chart is required. */
+const NEEDS_PROFILE = ON_SALE;
+
+/** 流年 sold from October on is for the coming year; before that, for the current year. */
+function liunianYear(d = new Date()) {
+  const t = new Date(d.getTime() + 8 * 3600_000);
+  return t.getUTCMonth() + 1 >= 10 ? t.getUTCFullYear() + 1 : t.getUTCFullYear();
+}
 
 // 綠界公開的測試特店（stage 環境專用，不是機密）
 const STAGE = { merchantId: "3002607", hashKey: "pwFHCqoQZGmho4w6", hashIv: "EkRm7iFT261dpevs" };
@@ -107,7 +124,8 @@ interface Order {
   createdAt: string;
   paidAt?: string;
   ecpayTradeNo?: string;
-  profile?: unknown; // chart data, only for the council product
+  profile?: unknown; // chart data, used to write the AI reports
+  year?: number; // 流年 year this order covers
   chart?: string; // sha-256 of the birth-data key, to restore purchases on any device
 }
 
@@ -202,7 +220,12 @@ const yearGanZhi = (y: number) => STEMS[(y - 4) % 10] + BRANCHES[(y - 4) % 12];
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function chartText(p: any) {
   const pal = (p.ziwei?.palaces ?? [])
-    .map((x: any) => `${x.name}(${x.heavenlyStem ?? ""}${x.earthlyBranch})：${x.majorStars?.length ? x.majorStars.join("、") : "無主星"}${x.isBodyPalace ? "【身宮】" : ""}`)
+    .map((x: any) => {
+      const major = x.majorStars?.length ? x.majorStars.join("、") : "無主星";
+      const minor = x.minorStars?.length ? `；輔星 ${x.minorStars.join("、")}` : "";
+      const hua = x.mutagens?.length ? `；生年四化 ${x.mutagens.join("、")}` : "";
+      return `${x.name}(${x.heavenlyStem ?? ""}${x.earthlyBranch})：${major}${minor}${hua}${x.isBodyPalace ? "【身宮】" : ""}`;
+    })
     .join("\n");
   const b = p.bazi ?? {};
   const now = new Date();
@@ -397,6 +420,147 @@ async function handleCouncil(env: Env, no: string) {
   }
 }
 
+// ---------- AI 深度報告解讀 / 流年運勢 ----------
+
+const WUXING_OF_STEM = "木木火火土土金金水水";
+const MONTH_RANGES = [
+  "2/4–3/5", "3/6–4/4", "4/5–5/4", "5/5–6/5", "6/6–7/6", "7/7–8/6",
+  "8/7–9/6", "9/7–10/7", "10/8–11/6", "11/7–12/6", "12/7–隔年1/4", "隔年1/5–2/3",
+];
+/** 紫微流年四化（依流年天干） */
+const SIHUA: Record<string, [string, string, string, string]> = {
+  甲: ["廉貞", "破軍", "武曲", "太陽"], 乙: ["天機", "天梁", "紫微", "太陰"],
+  丙: ["天同", "天機", "文昌", "廉貞"], 丁: ["太陰", "天同", "天機", "巨門"],
+  戊: ["貪狼", "太陰", "右弼", "天機"], 己: ["武曲", "貪狼", "天梁", "文曲"],
+  庚: ["太陽", "武曲", "太陰", "天同"], 辛: ["巨門", "太陽", "文曲", "文昌"],
+  壬: ["天梁", "紫微", "左輔", "武曲"], 癸: ["破軍", "巨門", "太陰", "貪狼"],
+};
+
+/** 十神 of `other` stem relative to the day master. */
+function tenGod(dm: string, other: string) {
+  const a = STEMS.indexOf(dm), b = STEMS.indexOf(other);
+  if (a < 0 || b < 0) return "";
+  const order = "木火土金水";
+  const ea = order.indexOf(WUXING_OF_STEM[a]), eb = order.indexOf(WUXING_OF_STEM[b]);
+  const same = a % 2 === b % 2;
+  const rel = (eb - ea + 5) % 5; // 0 同我 1 我生 2 我剋 3 剋我 4 生我
+  return [["比肩", "劫財"], ["食神", "傷官"], ["偏財", "正財"], ["七殺", "正官"], ["偏印", "正印"]][rel][same ? 0 : 1];
+}
+
+/** Facts about a 流年 computed by code, so the model never has to work them out itself. */
+function liunianFacts(p: any, year: number) {
+  const gz = yearGanZhi(year);
+  const dm = p.bazi?.dayMaster ?? "";
+  const palaces: any[] = p.ziwei?.palaces ?? [];
+  const palaceOf = (star: string) =>
+    palaces.find((x) => [...(x.majorStars ?? []), ...(x.minorStars ?? [])].includes(star));
+  const yearPalace = palaces.find((x) => x.earthlyBranch === gz[1]);
+  const hua = (SIHUA[gz[0]] ?? []).map((star, i) => {
+    const pal = palaceOf(star);
+    return `${star}化${"祿權科忌"[i]}→${pal ? `本命${pal.name}(${pal.earthlyBranch})` : "命盤中未列出此星"}`;
+  });
+  const firstStem = ((STEMS.indexOf(gz[0]) % 5) * 2 + 2) % 10;
+  const months = MONTH_RANGES.map((range, i) => {
+    const stem = STEMS[(firstStem + i) % 10];
+    const branch = BRANCHES[(2 + i) % 12];
+    return `${branch}月 ${stem}${branch}（國曆約 ${range}）天干為日主的${tenGod(dm, stem)}`;
+  });
+  return [
+    `【${year} 流年資料（由程式算好，以此為準）】`,
+    `流年干支：${gz}；流年天干 ${gz[0]} 對日主 ${dm} 為「${tenGod(dm, gz[0])}」`,
+    `流年命宮：落在本命${yearPalace ? `${yearPalace.name}(${yearPalace.earthlyBranch})，主星 ${yearPalace.majorStars?.length ? yearPalace.majorStars.join("、") : "無"}` : "（未知）"}`,
+    `流年四化（${gz[0]}年）：${hua.join("；")}`,
+    `流月（以節氣分月）：\n${months.join("\n")}`,
+  ].join("\n");
+}
+
+function statusLabel(p: any) {
+  return `${p.input?.relationshipStatus === "stable" ? "穩定交往" : "單身"}・${p.input?.careerStatus === "stable" ? "在職穩定" : "待業中"}`;
+}
+
+const REPORT_RULES = `${RULES} 健康只談作息與保養傾向，不提疾病名稱。每一段都要點出命盤依據（哪一宮、哪顆星、哪一柱、五行或十神），讓客戶感覺這是專門寫給他的。只輸出報告本文，不要開場白或結語。`;
+
+function reportParts(kind: string, p: any, year: number) {
+  const chart = chartText(p);
+  if (kind === "deep") {
+    return {
+      system: `你是付費命理平台「星語所」的資深命理師，正在為客戶撰寫【深度報告解讀】。${REPORT_RULES}`,
+      parts: [
+        (_prev: string[]) =>
+          `客戶命盤（已由排盤程式算好，以此為準，不要重算）：\n${chart}\n\n請寫報告的前半部，標題用【】，約 650～750 字：\n【你的命格一句話】（30 字內）\n【感情】\n【事業】\n【財運】`,
+        (prev: string[]) =>
+          `客戶命盤：\n${chart}\n\n報告前半部已寫好如下（不要重複其中的內容，語氣與判斷保持一致）：\n${prev[0]}\n\n請接著寫後半部，標題用【】，約 550～650 字：\n【健康與作息】\n【家庭與親人】\n【現況分析：${statusLabel(p)}的你】（依他選的現況給具體建議）\n【給你的三個行動建議】（條列 3 點，每點 30 字內，要具體可執行）`,
+      ],
+    };
+  }
+  const gz = yearGanZhi(year);
+  const facts = liunianFacts(p, year);
+  return {
+    system: `你是付費命理平台「星語所」的資深命理師，正在為客戶撰寫【${year} 流年運勢・逐月解析】。${REPORT_RULES} 依據要說明流年與本命的互動（流年十神、與本命四柱的刑沖合害、流年命宮、流年四化落宮），資料不足的月份就簡短一般性提醒，不要硬掰。`,
+    parts: [
+      (_prev: string[]) =>
+        `客戶命盤（已由排盤程式算好，以此為準，不要重算）：\n${chart}\n\n${facts}\n\n請寫前半部，標題用【】，約 450～550 字：\n【${year} ${gz}年總論】（80～120 字，這一年的主旋律與依據）\n【感情】【事業】【財運】【健康】（各 60～90 字，現況：${statusLabel(p)}）`,
+      (prev: string[]) =>
+        `客戶命盤：\n${chart}\n\n${facts}\n\n前半部已寫好如下（判斷要一致，不要重複）：\n${prev[0]}\n\n請接著寫後半部，標題用【】：\n【逐月重點】12 個月，依上面流月清單的順序，每月一行，格式：「寅月（國曆約 2/4–3/5）：重點一句＋提醒一句」，每月 45 字內\n【全年三個關鍵提醒】（條列 3 點）`,
+    ],
+  };
+}
+
+interface ReportRecord {
+  parts: string[];
+  busySince?: string;
+  failures?: number;
+  lastError?: string;
+}
+
+/** Writes one part per request (same reason as the council: stay inside the request time limit). */
+async function handleReport(env: Env, no: string, kind: string, body: { profile?: any }) {
+  const grants = REPORT_GRANTS[kind];
+  const order = await getOrder(env, no);
+  if (!grants || !order || !grants.has(order.product)) return json(env, { error: "not_found" }, 404);
+  if (order.status !== "paid") return json(env, { status: "unpaid" }, 402);
+
+  // orders paid before reports were AI-written carry no chart: accept it once, if it is the paid chart
+  if (!order.profile && body.profile?.input && order.chart) {
+    if ((await sha256Hex(chartKeyFromInput(body.profile.input))) === order.chart) {
+      order.profile = body.profile;
+      await putOrder(env, no, order);
+    }
+  }
+  if (!order.profile) return json(env, { status: "failed", error: "missing_profile" }, 409);
+  const year = order.year ?? liunianYear(new Date(order.paidAt ?? order.createdAt));
+
+  const key = `report:${no}:${kind}`;
+  const rec = ((await env.ORDERS.get(key, "json")) as ReportRecord | null) ?? { parts: [] };
+  const spec = reportParts(kind, order.profile, year);
+  const done = () => json(env, { status: "done", text: rec.parts.join("\n\n"), year });
+  if (rec.parts.length >= spec.parts.length) return done();
+  if (rec.busySince && Date.now() - Date.parse(rec.busySince) < 150_000) {
+    return json(env, { status: "running", step: rec.parts.length, of: spec.parts.length });
+  }
+
+  const save = (r: ReportRecord) => env.ORDERS.put(key, JSON.stringify(r), { expirationTtl: ORDER_TTL });
+  await save({ ...rec, busySince: new Date().toISOString() });
+  try {
+    const i = rec.parts.length;
+    let text = "";
+    for (let attempt = 0; attempt < 2 && text.length < 200; attempt++) {
+      text = (await claude(env, MODEL_READER, spec.system, spec.parts[i](rec.parts), 6000)).trim();
+    }
+    if (text.length < 200) throw new Error(`short ${kind} part ${i} (${text.length})`);
+    rec.parts.push(text);
+    delete rec.busySince;
+    rec.failures = 0;
+    await save(rec);
+    return rec.parts.length >= spec.parts.length
+      ? done()
+      : json(env, { status: "running", step: rec.parts.length, of: spec.parts.length });
+  } catch (err) {
+    await save({ ...rec, busySince: undefined, failures: (rec.failures ?? 0) + 1, lastError: String(err).slice(0, 300) });
+    return json(env, { status: "failed", error: String(err).slice(0, 200) }, 500);
+  }
+}
+
 // ---------- router ----------
 
 export default {
@@ -414,8 +578,8 @@ export default {
     if (path === "/api/checkout" && request.method === "POST") {
       const body = (await request.json().catch(() => ({}))) as { product?: string; profile?: unknown; chart?: string };
       const product = PRODUCTS[body.product ?? ""];
-      if (!product) return json(env, { error: "unknown_product" }, 400);
-      if (HAS_COUNCIL.has(body.product ?? "") && !body.profile) return json(env, { error: "missing_profile" }, 400);
+      if (!product || !ON_SALE.has(body.product ?? "")) return json(env, { error: "unknown_product" }, 400);
+      if (NEEDS_PROFILE.has(body.product ?? "") && !body.profile) return json(env, { error: "missing_profile" }, 400);
       const cfg = ecpayConfig(env);
       if (!cfg.merchantId || !cfg.hashKey || !cfg.hashIv) return json(env, { error: "payment_not_configured" }, 503);
 
@@ -425,7 +589,8 @@ export default {
         amount: product.amount,
         status: "pending",
         createdAt: new Date().toISOString(),
-        profile: HAS_COUNCIL.has(body.product!) ? body.profile : undefined,
+        profile: body.profile,
+        year: REPORT_GRANTS.liunian.has(body.product!) ? liunianYear() : undefined,
         chart: typeof body.chart === "string" && /^[0-9a-f]{64}$/.test(body.chart) ? body.chart : undefined,
       });
 
@@ -489,14 +654,22 @@ export default {
       const orders = idx?.orders ?? [];
       // 尊榮全解鎖 = every report ("all") + a council run
       const products = orders.flatMap((o) => (o.product === "premium" ? ["all"] : o.product === "council" ? [] : [o.product]));
+      const reportOrder = (kind: string) => [...orders].reverse().find((o) => REPORT_GRANTS[kind].has(o.product))?.no ?? null;
       return json(env, {
         products: [...new Set(products)],
         councilOrders: orders.filter((o) => HAS_COUNCIL.has(o.product)).map((o) => o.no),
+        reportOrders: { deep: reportOrder("deep"), liunian: reportOrder("liunian") },
       });
     }
 
     const councilMatch = path.match(/^\/api\/council\/([A-Z0-9]{6,20})$/);
     if (councilMatch && request.method === "POST") return handleCouncil(env, councilMatch[1]);
+
+    const reportMatch = path.match(/^\/api\/report\/([A-Z0-9]{6,20})\/(deep|liunian)$/);
+    if (reportMatch && request.method === "POST") {
+      const body = (await request.json().catch(() => ({}))) as { profile?: unknown };
+      return handleReport(env, reportMatch[1], reportMatch[2], body);
+    }
 
 
     return json(env, { error: "not_found" }, 404);

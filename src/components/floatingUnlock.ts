@@ -1,22 +1,19 @@
-type ZoneKey = "base" | "thisyear" | "nextyear";
+import { liunianYear, PRICE } from "../lib/pricing";
 
-const ZONE_ORDER: ZoneKey[] = ["base", "thisyear", "nextyear"];
+type ZoneKey = "base" | "nextyear";
+
+const ZONE_ORDER: ZoneKey[] = ["base", "nextyear"];
 
 const ZONE_CONFIG: Record<ZoneKey, { eventName: string; label: string; toast: string }> = {
   base: {
     eventName: "starself:unlock-request",
-    label: `<span class="zh">🔒 解鎖深度報告解讀 NT$149</span><span class="en">🔒 Unlock In-depth Reading NT$149</span>`,
+    label: `<span class="zh">🔒 解鎖深度報告解讀 NT$${PRICE.deep}</span><span class="en">🔒 Unlock In-depth Reading NT$${PRICE.deep}</span>`,
     toast: `<span class="zh">🎉 深度報告解讀已解鎖！</span><span class="en">🎉 Unlocked! Enjoy your in-depth reading.</span>`,
-  },
-  thisyear: {
-    eventName: "starself:unlock-request:thisyear",
-    label: `<span class="zh">🔒 解鎖今年流年 NT$69</span><span class="en">🔒 Unlock This Year NT$69</span>`,
-    toast: `<span class="zh">🎉 今年流年已解鎖！</span><span class="en">🎉 Unlocked! This year's forecast is ready.</span>`,
   },
   nextyear: {
     eventName: "starself:unlock-request:nextyear",
-    label: `<span class="zh">🔒 解鎖明年流年 NT$69</span><span class="en">🔒 Unlock Next Year NT$69</span>`,
-    toast: `<span class="zh">🎉 明年流年已解鎖！</span><span class="en">🎉 Unlocked! Next year's forecast is ready.</span>`,
+    label: `<span class="zh">🔒 解鎖 ${liunianYear()} 流年運勢 NT$${PRICE.liunian}</span><span class="en">🔒 Unlock ${liunianYear()} Forecast NT$${PRICE.liunian}</span>`,
+    toast: `<span class="zh">🎉 流年運勢已解鎖！</span><span class="en">🎉 Unlocked! Your year ahead is ready.</span>`,
   },
 };
 
